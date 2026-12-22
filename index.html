@@ -939,8 +939,11 @@
     <div class="dialog-handle" aria-hidden="true"></div>
     <div class="dialog-head">
       <div>
-        <h2 id="ai-dialog-title">Asistente NutriIA</h2>
-        <div style="font-size:11.5px;color:#6E5120">Copiloto local de consulta, pliegues, SMAE e interfaz</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 id="ai-dialog-title">Asistente NutriIA</h2>
+          <span id="ai-mode-badge" class="ai-mode-badge">Modo local</span>
+        </div>
+        <div id="ai-mode-sub" style="font-size:11.5px;color:#6E5120">Copiloto local de consulta, pliegues, SMAE e interfaz</div>
       </div>
       <button type="button" id="btn-close-ai-dialog" class="btn btn-sm">Cerrar</button>
     </div>
@@ -959,18 +962,20 @@
       <div id="ai-messages" class="ai-messages" role="log" aria-live="polite"></div>
 
       <form id="ai-form" class="ai-form" autocomplete="off">
-        <input id="ai-input" type="text" placeholder="Dicta o escribe: ej. 'peso 80 talla 175 edad 24 pct 15 pcse 18' o 'llévame a menú'…" aria-label="Mensaje para NutriIA" />
+        <input id="ai-input" type="text" placeholder="Pregunta a Gemini, dicta datos ('peso 80 talla 175…') o pide 'arma dieta'…" aria-label="Mensaje para NutriIA" />
         <button type="submit" class="btn btn-accent">Enviar</button>
       </form>
 
-      <details class="ai-key-box">
+      <details class="ai-key-box" id="ai-key-box">
         <summary>Conexión IA opcional (Gemini API Key personal)</summary>
-        <p style="margin:6px 0 8px;color:var(--muted);line-height:1.38">Todo funciona 100% gratis y sin clave. Si quieres respuestas abiertas tipo chat con Gemini, guarda tu llave solo en tu teléfono (se envían solo datos anonimizados, sin nombre ni teléfono).</p>
+        <p style="margin:6px 0 8px;color:var(--muted);line-height:1.38">Todo lo clínico funciona 100% gratis y sin clave. Con tu llave de <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#2E5744;font-weight:700">Google AI Studio</a> activas chat abierto con Gemini usando solo datos anonimizados (sin nombre ni teléfono).</p>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <input id="ai-gemini-key" type="password" class="tb-input" style="flex:1 1 180px" placeholder="AIza…" autocomplete="off" />
           <button type="button" id="ai-save-key" class="btn btn-sm btn-soft">Guardar</button>
+          <button type="button" id="ai-test-key" class="btn btn-sm btn-accent">Probar conexión</button>
           <button type="button" id="ai-clear-key" class="btn btn-sm">Quitar</button>
         </div>
+        <div id="ai-key-status" class="ai-key-status" role="status" aria-live="polite"></div>
       </details>
     </div>
   </dialog>

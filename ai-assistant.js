@@ -3,6 +3,23 @@
    ========================================================================= */
 
 const NUTRIIA_KEY_STORAGE = 'nutriia_gemini_key';
+const NUTRIIA_GEMINI_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.0-flash',
+  'gemini-flash-latest',
+];
+
+function getNutriIaGeminiKey() {
+  try {
+    return String(localStorage.getItem(NUTRIIA_KEY_STORAGE) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+function hasNutriIaGeminiKey() {
+  return getNutriIaGeminiKey().length > 0;
+}
 
 function getNutriIaWorkflowStatus(px, c) {
   const hasMenu = (px.plan && Array.isArray(px.plan.dias)) && px.plan.dias.some((d) =>
@@ -294,48 +311,204 @@ function executeNutriIaQuickAction(action, px, state) {
   return { text: 'Elige una acción rápida o escríbeme qué necesitas en el expediente.', buttons: [], updated: false };
 }
 
+function buildNutriIaGeminiContext(px) {
+  const c = computeAll(px);
+  const fatStr = c.fatPct ? `${fmt(c.fatPct, 1)}% (${c.fatMethodUsed || 'N/D'})` : 'N/D';
+  const somStr = c.somato && c.somato.ready ? `${c.somato.endo}-${c.somato.meso}-${c.somato.ecto} (${c.somato.label})` : 'N/D';
+  return [
+    'Eres NutriIA, un asistente clínico de nutrición clínica y deportiva en México.',
+    'Responde en español claro, cercano, práctico y conciso (usa viñetas cuando ayude, evita sonar robótico).',
+    'No inventes datos faltantes del paciente; si faltan, dilo y sugiere qué capturar en NutriIA.',
+    'Contexto anonimizado del expediente activo (sin nombre ni teléfono):',
+    `- Edad: ${px.id.edad || 'N/D'}`,
+    `- Sexo: ${px.id.sexo || 'N/D'}`,
+    `- Objetivo: ${px.id.objetivoTag || 'N/D'}`,
+    `- Peso: ${c.peso ? fmt(c.peso, 1) + ' kg' : 'N/D'}, Talla: ${c.tallaCm ? fmt(c.tallaCm, 1) + ' cm' : 'N/D'}, IMC: ${c.imc ? fmt(c.imc, 1) + ' (' + c.imcCat + ')' : 'N/D'}`,
+    `- % Grasa: ${fatStr}`,
+    `- Somatotipo: ${somStr}`,
+    `- GET / Meta: ${c.vetPrescrito ? Math.round(c.vetPrescrito) + ' kcal' : 'N/D'} (${c.activeEq ? c.activeEq.label : 'N/D'})`,
+    `- R24 SMAE: ${c.r24KcalSmae ? Math.round(c.r24KcalSmae) + ' kcal' : 'N/D'}`,
+    `- Alergias/exclusiones: ${(px.dieteticos && (px.dieteticos.alergias || px.dieteticos.excluidos)) || 'ninguna'}`,
+  ].join('\n');
+}
+
+function formatGeminiError(status, apiMsg, reason) {
+  const lowMsg = String(apiMsg || '').toLowerCase();
+  if (status === 400 || status === 401 || status === 403 || reason === 'API_KEY_INVALID' || lowMsg.includes('api key not valid') || lowMsg.includes('api_key_invalid')) {
+    return `Gemini rechazó la API Key (HTTP ${status}): revisa que esté bien copiada desde aistudio.google.com/apikey y sin restricciones de dominio que bloqueen GitHub Pages.${apiMsg ? `\n_Detalle:_ ${apiMsg}` : ''}`;
+  }
+  if (status === 429 || lowMsg.includes('quota') || lowMsg.includes('rate limit')) {
+    return `Se alcanzó el límite o cuota de Gemini (HTTP ${status}). Espera un minuto o revisa tu cuota en Google AI Studio.${apiMsg ? `\n_Detalle:_ ${apiMsg}` : ''}`;
+  }
+  if (status === 404 || lowMsg.includes('not found')) {
+    return `Ningún modelo de Gemini estuvo disponible para tu llave (HTTP ${status}).${apiMsg ? `\n_Detalle:_ ${apiMsg}` : ''}`;
+  }
+  return `No se pudo obtener respuesta de Gemini (HTTP ${status}).${apiMsg ? `\n_Detalle:_ ${apiMsg}` : ''}`;
+}
+
+async function callNutriIaGemini(prompt, px, opts = {}) {
+  const apiKey = (opts.apiKey !== undefined ? String(opts.apiKey) : getNutriIaGeminiKey()).trim();
+  if (!apiKey) {
+    return { ok: false, error: 'No hay API Key de Gemini guardada.' };
+  }
+
+  const systemText = opts.systemText !== undefined ? opts.systemText : buildNutriIaGeminiContext(px);
+  const maxOutputTokens = opts.maxOutputTokens || 1024;
+  let lastErr = null;
+
+  for (const model of NUTRIIA_GEMINI_MODELS) {
+    let res;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: opts.temperature !== undefined ? opts.temperature : 0.6,
+            maxOutputTokens,
+          },
+        }),
+      });
+    } catch (netErr) {
+      return {
+        ok: false,
+        networkError: true,
+        error: `No hubo conexión con Gemini (sin internet, CORS o vista previa bloqueada). Intenta recargar la app en el navegador.${netErr && netErr.message ? `\n_Detalle:_ ${netErr.message}` : ''}`,
+      };
+    }
+
+    let data = null;
+    try { data = await res.json(); } catch {}
+
+    if (res.ok) {
+      const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+      const reply = Array.isArray(parts) ? parts.map((p) => p.text || '').join('').trim() : '';
+      if (reply) {
+        return { ok: true, text: reply, model };
+      }
+      const blockReason = (data && data.promptFeedback && data.promptFeedback.blockReason)
+        || (data && data.candidates && data.candidates[0] && data.candidates[0].finishReason)
+        || '';
+      return {
+        ok: false,
+        error: `Gemini (${model}) devolvió una respuesta vacía${blockReason ? ` (${blockReason})` : ''}. Intenta reformular tu pregunta.`,
+      };
+    }
+
+    const errObj = data && data.error ? data.error : {};
+    const apiMsg = errObj.message || '';
+    const info = Array.isArray(errObj.details)
+      ? errObj.details.find((d) => d && d.reason)
+      : null;
+    const reason = info ? info.reason : '';
+
+    lastErr = { status: res.status, message: apiMsg, reason, model };
+
+    // Retry with fallback model only if the model is unavailable/not found
+    if (res.status === 404 || /model.*not\s*found|is not supported/i.test(apiMsg)) {
+      continue;
+    }
+    return { ok: false, status: res.status, error: formatGeminiError(res.status, apiMsg, reason) };
+  }
+
+  return {
+    ok: false,
+    status: lastErr ? lastErr.status : 404,
+    error: formatGeminiError(lastErr ? lastErr.status : 404, lastErr ? lastErr.message : '', lastErr ? lastErr.reason : ''),
+  };
+}
+
+async function testNutriIaGeminiKey(rawKey) {
+  const key = (rawKey !== undefined ? String(rawKey) : getNutriIaGeminiKey()).trim();
+  if (!key) return { ok: false, error: 'Primero pega tu API Key (empieza con AIza…).' };
+  const result = await callNutriIaGemini('Responde únicamente con: OK', null, {
+    apiKey: key,
+    systemText: 'Eres un test de conexión. Responde solo OK.',
+    maxOutputTokens: 16,
+    temperature: 0,
+  });
+  if (result.ok) {
+    return { ok: true, model: result.model, message: `Gemini conectado (${result.model}).` };
+  }
+  return { ok: false, error: result.error };
+}
+
 async function handleNutriIaChat(userMsg, px, state) {
-  const msg = String(userMsg || '').trim();
-  if (!msg) return { text: 'Escríbeme o dicta datos del paciente, o pregúntame sobre la app.', buttons: [], updated: false };
+  const rawMsg = String(userMsg || '').trim();
+  if (!rawMsg) return { text: 'Escríbeme o dicta datos del paciente, o pregúntame cualquier duda.', buttons: [], updated: false };
+
+  const forceGemini = /^gemini\s*:/i.test(rawMsg);
+  const msg = forceGemini ? rawMsg.replace(/^gemini\s*:\s*/i, '').trim() : rawMsg;
+  if (!msg) return { text: 'Escribe tu pregunta después de "gemini:".', buttons: [], updated: false };
   const low = msg.toLowerCase();
 
-  // 1) Dictado / captura directa de datos clínicos
-  const draftPx = JSON.parse(JSON.stringify(px));
-  const parsed = parseClinicalDictation(msg, draftPx);
-  const explicitFill = /\b(ponle|captura|registra|llena|actualiza|guarda|agrega|anota)\b/i.test(msg);
-  if (parsed.count >= 2 || (explicitFill && parsed.count >= 1)) {
-    Object.assign(px.id, draftPx.id);
-    Object.assign(px.antro, draftPx.antro);
-    const cNew = computeAll(px);
-    const extra = [];
-    if (cNew.imc > 0) extra.push(`IMC **${fmt(cNew.imc, 1)}** (${cNew.imcCat})`);
-    if (cNew.fatPct > 0) extra.push(`% Grasa **${fmt(cNew.fatPct, 1)}%** (${cNew.fatMethodUsed})`);
-    if (cNew.activeEq.geb > 0) extra.push(`GEB **${fmtInt(cNew.activeEq.geb)} kcal**`);
+  // 1) Dictado / captura directa de datos clínicos (siempre local para editar el expediente)
+  if (!forceGemini) {
+    const draftPx = JSON.parse(JSON.stringify(px));
+    const parsed = parseClinicalDictation(msg, draftPx);
+    const explicitFill = /\b(ponle|captura|registra|llena|actualiza|guarda|agrega|anota)\b/i.test(msg);
+    if (parsed.count >= 2 || (explicitFill && parsed.count >= 1)) {
+      Object.assign(px.id, draftPx.id);
+      Object.assign(px.antro, draftPx.antro);
+      const cNew = computeAll(px);
+      const extra = [];
+      if (cNew.imc > 0) extra.push(`IMC **${fmt(cNew.imc, 1)}** (${cNew.imcCat})`);
+      if (cNew.fatPct > 0) extra.push(`% Grasa **${fmt(cNew.fatPct, 1)}%** (${cNew.fatMethodUsed})`);
+      if (cNew.activeEq.geb > 0) extra.push(`GEB **${fmtInt(cNew.activeEq.geb)} kcal**`);
+      return {
+        text: `¡Anotado! Actualicé ${parsed.count} dato(s):\n• ${parsed.changes.join('\n• ')}${extra.length ? `\n\n**Recalculado en vivo:** ${extra.join(' · ')}.` : ''}`,
+        buttons: [{ label: 'Ver Antropometría', goto: 'hcn', sec: '#sec-antro' }, { label: 'Auto-armar Dieta', action: 'auto_plan' }],
+        updated: true,
+        renderFull: true,
+      };
+    }
+
+    // 2) Solo comandos explícitos de acción directa sobre el expediente
+    if (/^(arma\s*(la\s*)?dieta|haz\s*(el\s*|un\s*)?men[uú]|auto.?plan|cuadra\s*(el\s*)?smae|genera\s*(el\s*|un\s*)?men[uú])\b/i.test(low)) {
+      return executeNutriIaQuickAction('auto_plan', px, state);
+    }
+    if (/^(arma\s*(la\s*)?rutina|sugiere\s*(una\s*)?rutina|haz\s*(el\s*)?entreno|asigna\s*(una\s*)?rutina)\b/i.test(low)) {
+      return executeNutriIaQuickAction('auto_workout', px, state);
+    }
+    if (/^(redact[ae]\s*(el\s*|la\s*)?(soap|nota)|haz\s*(el\s*|la\s*)?(soap|nota)|genera\s*(el\s*|la\s*)?(soap|nota)|sugiere\s*(los\s*)?pes)\b/i.test(low)) {
+      return executeNutriIaQuickAction('auto_soap', px, state);
+    }
+    if (/^(exporta|descarga\s*(el\s*)?(word|docx|pdf)|abrir\s*exportar)\b/i.test(low)) {
+      return {
+        text: 'Para generar tu **Word (.docx)**, **PDF** o mandar resumen por **WhatsApp**, abre el botón **Exportar** arriba a la derecha. Ahí eliges *Plan Integral*, *Solo Dieta* o *HCN Completa*.',
+        buttons: [{ label: 'Abrir Exportar', action: 'open_export' }],
+        updated: false,
+      };
+    }
+  }
+
+  // 3) Si hay API Key de Gemini guardada, responder SIEMPRE con Gemini (y mostrar error real si falla)
+  if (hasNutriIaGeminiKey()) {
+    const gem = await callNutriIaGemini(msg, px);
+    if (gem.ok) {
+      return { text: gem.text, buttons: [], updated: false, source: 'gemini', model: gem.model };
+    }
     return {
-      text: `¡Anotado! Actualicé ${parsed.count} dato(s):\n• ${parsed.changes.join('\n• ')}${extra.length ? `\n\n**Recalculado en vivo:** ${extra.join(' · ')}.` : ''}`,
-      buttons: [{ label: 'Ver Antropometría', goto: 'hcn', sec: '#sec-antro' }, { label: 'Auto-armar Dieta', action: 'auto_plan' }],
-      updated: true,
-      renderFull: true,
+      text: `**Error de Gemini:**\n${gem.error}`,
+      buttons: [{ label: 'Revisar expediente (local)', action: 'audit' }],
+      updated: false,
+      source: 'gemini-error',
     };
   }
 
-  // 2) Comandos directos de UI / navegación / explicación offline
-  if (/somato|tri[aá]ngulo|endo|meso|ecto|imagen|gr[aá]fica/.test(low)) {
+  // 4) Si NO hay API Key, explicaciones locales offline por palabra clave
+  if (/\b(somato\w*|tri[aá]ngulo|endomorf\w*|mesomorf\w*|ectomorf\w*|somatocarta)\b/.test(low)) {
     return executeNutriIaQuickAction('explain_somato', px, state);
   }
-  if (/revisa|audit|resumen|c[oó]mo\s*va|falta/.test(low)) {
+  if (/\b(revisa\w*|audit\w*|resumen|c[oó]mo\s*va)\b/.test(low)) {
     return executeNutriIaQuickAction('audit', px, state);
   }
-  if (/arma.*dieta|haz.*men[uú]|auto.?plan|cuadra.*smae|genera.*men[uú]/.test(low)) {
-    return executeNutriIaQuickAction('auto_plan', px, state);
-  }
-  if (/arma.*rutina|sugiere.*rutina|haz.*entreno|ejercicio|gimnasio/.test(low)) {
-    return executeNutriIaQuickAction('auto_workout', px, state);
-  }
-  if (/redact.*soap|haz.*soap|genera.*soap|\bpes\b|nota\s*nutricia/.test(low)) {
-    return executeNutriIaQuickAction('auto_soap', px, state);
-  }
-  if (/grasa|pliegue|siri|durnin|slaughter|faulkner|yuhasz|petroski|porcentaje/.test(low)) {
+  if (/\b(grasa|pliegue\w*|siri|durnin|slaughter|faulkner|yuhasz|petroski|porcentaje)\b/.test(low)) {
     const c = computeAll(px);
     const cmp = c.fatCompare.length
       ? `\n\nCon los datos actuales de **${px.id.nombre || 'este paciente'}**:\n• ${c.fatCompare.map((m) => `**${m.shortLabel}:** ${fmt(m.pct, 1)}%${m.dc ? ` (Dc ${m.dc.toFixed(4)})` : ''}`).join('\n• ')}`
@@ -346,45 +519,20 @@ async function handleNutriIaChat(userMsg, px, state) {
       updated: false,
     };
   }
-  if (/word|docx|exporta|descarg|pdf|whatsapp|compartir/.test(low)) {
+  if (/\b(word|docx|exporta\w*|descarg\w*|pdf|whatsapp|compartir)\b/.test(low)) {
     return {
       text: 'Para generar tu **Word (.docx)**, **PDF** o mandar resumen por **WhatsApp**, abre el botón **Exportar** arriba a la derecha. Ahí eliges *Plan Integral*, *Solo Dieta* o *HCN Completa*.',
       buttons: [{ label: 'Abrir Exportar', action: 'open_export' }],
       updated: false,
     };
   }
-  if (/gu[ií]a|ayuda|usa|pesta[ñn]a|ll[eé]vame|navega/.test(low)) {
+  if (/\b(gu[ií]a|ayuda|pesta[ñn]a\w*|ll[eé]vame|navega\w*)\b/.test(low)) {
     return executeNutriIaQuickAction('guide_ui', px, state);
   }
 
-  // 3) Gemini API opcional (si el usuario guardó su propia API Key en localStorage)
-  const apiKey = (() => { try { return localStorage.getItem(NUTRIIA_KEY_STORAGE) || ''; } catch { return ''; } })();
-  if (apiKey) {
-    try {
-      const c = computeAll(px);
-      // Contexto anonimizado: sin nombre ni teléfono del paciente
-      const ctx = `Eres NutriIA, asistente clínico de nutrición deportiva y clínica en México (responde en español claro, breve y práctico, sin lenguaje robótico). Datos anonimizados del caso activo: edad=${px.id.edad || 'N/D'}, sexo=${px.id.sexo}, objetivo=${px.id.objetivoTag}, IMC=${c.imc ? fmt(c.imc, 1) : 'N/D'}, grasa=${c.fatPct ? fmt(c.fatPct, 1) + '%' : 'N/D'} (${c.fatMethodUsed || 'N/D'}), GET=${c.vetPrescrito ? Math.round(c.vetPrescrito) + ' kcal' : 'N/D'}, R24=${c.r24KcalSmae ? Math.round(c.r24KcalSmae) + ' kcal' : 'N/D'}, alergias=${px.dieteticos.alergias || 'ninguna'}.`;
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: ctx }] },
-          contents: [{ role: 'user', parts: [{ text: msg }] }],
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const reply = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
-          ? data.candidates[0].content.parts.map((p) => p.text || '').join('')
-          : '';
-        if (reply) return { text: reply, buttons: [], updated: false };
-      }
-    } catch {}
-  }
-
-  // 4) Respuesta local amigable por defecto
+  // 5) Respuesta local amigable por defecto (sin API Key)
   return {
-    text: `Te leo, bro. En modo offline puedo:\n• **Capturar datos por mensaje** (ej. *"hombre 23 años peso 78 talla 174 pct 14 pcse 16"*).\n• **Revisar el expediente** o explicar **% de grasa** y **Somatocarta**.\n• **Auto-armar dieta + SMAE**, **sugerir rutina** o **redactar SOAP/PES**.\n\nSi quieres chat abierto tipo Gemini para cualquier duda clínica, agrega tu API Key opcional abajo en *Conexión IA opcional*.`,
+    text: `Te leo, bro. En modo local (sin API Key) puedo:\n• **Capturar datos por mensaje** (ej. *"hombre 23 años peso 78 talla 174 pct 14 pcse 16"*).\n• **Revisar el expediente** o explicar **% de grasa** y **Somatocarta**.\n• **Auto-armar dieta + SMAE**, **sugerir rutina** o **redactar SOAP/PES**.\n\nSi quieres chat abierto tipo Gemini para cualquier duda clínica, agrega tu API Key abajo en *Conexión IA opcional*.`,
     buttons: [
       { label: 'Revisar expediente', action: 'audit' },
       { label: 'Auto-armar dieta', action: 'auto_plan' },

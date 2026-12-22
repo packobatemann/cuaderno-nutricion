@@ -1217,6 +1217,46 @@ dialog.ai-dialog .dialog-head { background: #FAECD1; border-bottom-color: #DFC28
   font-size: 12px;
 }
 .ai-key-box summary { cursor: pointer; font-weight: 700; color: #686258; }
+.ai-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1.25px solid #D1C4AA;
+  background: #F4EFE3;
+  color: #6E5120;
+  white-space: nowrap;
+}
+.ai-mode-badge.online {
+  background: #E2F2E8;
+  border-color: #82B89A;
+  color: #21593A;
+}
+.ai-msg.thinking {
+  font-style: italic;
+  color: #5B6A61;
+  background: #EFF5F1;
+  border-color: #C3D8CB;
+}
+.ai-msg-source {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #4D6B5B;
+}
+.ai-key-status {
+  margin-top: 7px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.ai-key-status.ok { color: #21593A; font-weight: 600; }
+.ai-key-status.err { color: #9E3424; font-weight: 600; }
 
 .storage-note { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 9px 12px; border-radius: var(--radius-sm); background: var(--surface-subtle); margin-bottom: 12px; border: 1px solid var(--border); }
 

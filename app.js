@@ -851,16 +851,60 @@ function applySheetVisibility(animate = true) {
       if (!txt) return;
       inp.value = '';
       appendAiMessage('user', txt);
-      const res = await handleNutriIaChat(txt, currentPx(), appState);
-      applyAiResult(res);
+      const usingGemini = typeof hasNutriIaGeminiKey === 'function' && hasNutriIaGeminiKey();
+      const thinkingEl = usingGemini ? appendAiMessage('bot thinking', 'Pensando con Gemini…') : null;
+      try {
+        const res = await handleNutriIaChat(txt, currentPx(), appState);
+        if (thinkingEl && thinkingEl.parentNode) thinkingEl.remove();
+        applyAiResult(res);
+      } catch (err) {
+        if (thinkingEl && thinkingEl.parentNode) thinkingEl.remove();
+        appendAiMessage('bot', `**Error inesperado:** ${err && err.message ? err.message : String(err)}`);
+      }
     });
   }
+  const setKeyStatus = (msg, kind = '') => {
+    const st = document.getElementById('ai-key-status');
+    if (!st) return;
+    st.textContent = msg || '';
+    st.className = `ai-key-status${kind ? ' ' + kind : ''}`;
+  };
+  const runKeyTest = async (rawKey) => {
+    if (typeof testNutriIaGeminiKey !== 'function') return;
+    setKeyStatus('Probando conexión con Gemini…');
+    const res = await testNutriIaGeminiKey(rawKey);
+    if (res.ok) {
+      setKeyStatus(`✓ ${res.message}`, 'ok');
+      showToast(res.message);
+    } else {
+      setKeyStatus(String(res.error || 'Error de conexión').replace(/\n_Detalle:_\s*/g, ' — '), 'err');
+      showToast('Gemini no respondió: revisa tu API Key');
+    }
+    updateAiModeBadge();
+  };
   const saveKeyBtn = document.getElementById('ai-save-key');
   if (saveKeyBtn) {
-    saveKeyBtn.addEventListener('click', () => {
+    saveKeyBtn.addEventListener('click', async () => {
       const k = (document.getElementById('ai-gemini-key').value || '').trim();
       try { if (k) localStorage.setItem(NUTRIIA_KEY_STORAGE, k); else localStorage.removeItem(NUTRIIA_KEY_STORAGE); } catch {}
-      showToast(k ? 'API Key guardada en este teléfono' : 'API Key eliminada');
+      updateAiModeBadge();
+      if (k) {
+        showToast('API Key guardada · probando…');
+        await runKeyTest(k);
+      } else {
+        setKeyStatus('Sin API Key — usando copiloto local.');
+        showToast('API Key eliminada');
+      }
+    });
+  }
+  const testKeyBtn = document.getElementById('ai-test-key');
+  if (testKeyBtn) {
+    testKeyBtn.addEventListener('click', async () => {
+      const k = (document.getElementById('ai-gemini-key').value || '').trim();
+      if (k) {
+        try { localStorage.setItem(NUTRIIA_KEY_STORAGE, k); } catch {}
+      }
+      await runKeyTest(k);
     });
   }
   const clearKeyBtn = document.getElementById('ai-clear-key');
@@ -868,6 +912,8 @@ function applySheetVisibility(animate = true) {
     clearKeyBtn.addEventListener('click', () => {
       const el = document.getElementById('ai-gemini-key'); if (el) el.value = '';
       try { localStorage.removeItem(NUTRIIA_KEY_STORAGE); } catch {}
+      updateAiModeBadge();
+      setKeyStatus('Sin API Key — usando copiloto local.');
       showToast('Modo local offline activo');
     });
   }
@@ -984,13 +1030,31 @@ function renderAiWorkflowStrip() {
   ).join('');
 }
 
-function appendAiMessage(role, text, buttons = []) {
+function updateAiModeBadge() {
+  const badge = document.getElementById('ai-mode-badge');
+  const sub = document.getElementById('ai-mode-sub');
+  const online = typeof hasNutriIaGeminiKey === 'function' && hasNutriIaGeminiKey();
+  if (badge) {
+    badge.textContent = online ? '✦ Gemini activo' : 'Modo local';
+    badge.classList.toggle('online', online);
+  }
+  if (sub) {
+    sub.textContent = online
+      ? 'Chat conectado a Gemini (datos anonimizados) + acciones rápidas locales'
+      : 'Copiloto local de consulta, pliegues, SMAE e interfaz';
+  }
+}
+
+function appendAiMessage(role, text, buttons = [], sourceLabel = '') {
   const box = document.getElementById('ai-messages');
-  if (!box) return;
+  if (!box) return null;
   const div = document.createElement('div');
   div.className = `ai-msg ${role}`;
   let html = formatAiText(text);
-  if (role === 'bot' && Array.isArray(buttons) && buttons.length) {
+  if (sourceLabel) {
+    html += `<span class="ai-msg-source">${esc(sourceLabel)}</span>`;
+  }
+  if (role.startsWith('bot') && Array.isArray(buttons) && buttons.length) {
     html += `<div class="ai-msg-actions">${buttons.map((b) => {
       if (b.goto) return `<button type="button" class="btn btn-sm btn-soft" data-ai-goto="${esc(b.goto)}" data-ai-sec="${esc(b.sec || '')}">${esc(b.label)}</button>`;
       if (b.action) return `<button type="button" class="btn btn-sm btn-accent" data-ai-action="${esc(b.action)}">${esc(b.label)}</button>`;
@@ -1000,24 +1064,29 @@ function appendAiMessage(role, text, buttons = []) {
   div.innerHTML = html;
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
+  return div;
 }
 
 function openAiDialog() {
   const dlg = document.getElementById('ai-dialog');
   if (!dlg) return;
   renderAiWorkflowStrip();
+  updateAiModeBadge();
+  const keyInput = document.getElementById('ai-gemini-key');
+  if (keyInput) {
+    try { keyInput.value = getNutriIaGeminiKey(); } catch {}
+  }
   if (!aiBooted) {
     aiBooted = true;
     const px = currentPx();
+    const online = typeof hasNutriIaGeminiKey === 'function' && hasNutriIaGeminiKey();
     appendAiMessage(
       'bot',
-      `¡Qué onda, bro! Soy **NutriIA**, tu copiloto clínico.\nEstoy viendo a **${(px && px.id && px.id.nombre) || 'tu paciente'}**. Puedes usar los botones rápidos de arriba o escribirme/dictarme datos directo:\n_"peso 80, talla 175, edad 24, hombre, pct 15, pcse 18"_`,
+      online
+        ? `¡Qué onda, bro! Soy **NutriIA** con **Gemini activo**.\nEstoy viendo a **${(px && px.id && px.id.nombre) || 'tu paciente'}** (envío solo datos anonimizados). Pregúntame lo que necesites o dicta datos directo:\n_"peso 80, talla 175, edad 24, hombre, pct 15, pcse 18"_`
+        : `¡Qué onda, bro! Soy **NutriIA**, tu copiloto clínico.\nEstoy viendo a **${(px && px.id && px.id.nombre) || 'tu paciente'}**. Puedes usar los botones rápidos de arriba o escribirme/dictarme datos directo:\n_"peso 80, talla 175, edad 24, hombre, pct 15, pcse 18"_`,
       [{ label: 'Revisar expediente', action: 'audit' }, { label: '¿Qué es Somatocarta?', action: 'explain_somato' }]
     );
-  }
-  const keyInput = document.getElementById('ai-gemini-key');
-  if (keyInput) {
-    try { keyInput.value = localStorage.getItem(NUTRIIA_KEY_STORAGE) || ''; } catch {}
   }
   if (!dlg.open) dlg.showModal();
 }
@@ -1030,7 +1099,8 @@ function applyAiResult(res) {
     persistNow();
     renderAiWorkflowStrip();
   }
-  appendAiMessage('bot', res.text, res.buttons || []);
+  const src = res.source === 'gemini' ? `✦ Gemini · ${res.model || 'flash'}` : '';
+  appendAiMessage('bot', res.text, res.buttons || [], src);
 }
 
 /* ── Event Binding ── */
