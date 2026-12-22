@@ -1,13 +1,13 @@
 {
-  "name": "NutriStudio — Suite de Nutrición y Entrenamiento",
-  "short_name": "NutriStudio",
-  "description": "Suite personal estilo Avena y NutriMind: Historia Clínica, Somatocarta, Evolución, R24 SMAE, Recetario, Suplementación y Rutinas de Ejercicio.",
+  "name": "NutriIA — Suite de Nutrición, Pliegues y Entrenamiento",
+  "short_name": "NutriIA",
+  "description": "Suite personal estilo Avena y NutriMind con asistente NutriIA: Historia Clínica, Pliegues (2/4/6 + Siri), Somatocarta, R24 SMAE, Recetario, Suplementación y Rutinas.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F7F6F2",
-  "theme_color": "#F7F6F2",
+  "background_color": "#F1ECE1",
+  "theme_color": "#F1ECE1",
   "lang": "es-MX",
   "icons": [
     { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },

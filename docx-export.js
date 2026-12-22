@@ -1,5 +1,5 @@
 /* =========================================================================
-   NUTRISTUDIO EXPORT — Real OpenXML .docx, Rich HTML/PDF & WhatsApp Summary
+   NUTRIIA EXPORT — Real OpenXML .docx, Rich HTML/PDF & WhatsApp Summary
    Modes: 'integral' (Plan + Rutina + Supl + Intercambios), 'patient', 'full'
    ========================================================================= */
 
@@ -220,7 +220,7 @@ function buildDocxUint8Array(px, mode = 'integral', profile = null) {
     parts.push(wTable([
       [lbl('Peso actual'), c.peso ? `${fmt(c.peso, 1)} kg` : '—', lbl('Talla'), c.tallaCm ? `${fmt(c.tallaCm, 1)} cm` : '—'],
       [lbl('IMC'), c.imc ? `${fmt(c.imc, 1)} kg/m² (${c.imcCat})` : '—', lbl('ICC / ICE'), `${c.icc ? fmt(c.icc, 2) + ' (' + c.iccCat + ')' : '—'} / ${c.ice ? fmt(c.ice, 2) : '—'}`],
-      [lbl('Cintura / Cadera'), `${c.cintura || '—'} / ${c.cadera || '—'} cm`, lbl('% Grasa / MLG'), `${c.fatPct ? fmt(c.fatPct, 1) + '%' : '—'} / ${c.masaLibreGrasa ? fmt(c.masaLibreGrasa, 1) + ' kg' : '—'}`],
+      [lbl('Cintura / Cadera'), `${c.cintura || '—'} / ${c.cadera || '—'} cm`, lbl('% Grasa / MLG'), `${c.fatPct ? fmt(c.fatPct, 1) + '%' + (c.fatMethodUsed ? ' (' + c.fatMethodUsed + ')' : '') : '—'} / ${c.masaLibreGrasa ? fmt(c.masaLibreGrasa, 1) + ' kg' : '—'}`],
       [lbl('Somatotipo Heath-Carter'), { text: c.somato.ready ? `${c.somato.endo} – ${c.somato.meso} – ${c.somato.ecto} (${c.somato.label}) · X=${c.somato.x}, Y=${c.somato.y}` : 'No capturado completo', colspan: 3 }],
     ], [23, 27, 23, 27]));
     if (px.antro.interpretacion) parts.push(wPara(px.antro.interpretacion, { size: 18, spaceAfter: 70 }));
@@ -426,7 +426,7 @@ function buildRichHtml(px, mode = 'integral', profile = null) {
       ${hdr('Antropometría y Somatotipo')}
       ${tbl(`
         <tr>${cell('Peso / Talla', { bg: '#F5F4F0', bold: true })}${cell(`${c.peso || '—'} kg / ${c.tallaCm || '—'} cm`)}${cell('IMC / ICC', { bg: '#F5F4F0', bold: true })}${cell(`${c.imc ? fmt(c.imc, 1) : '—'} (${c.imcCat}) / ${c.icc ? fmt(c.icc, 2) : '—'}`)}</tr>
-        <tr>${cell('% Grasa / MLG', { bg: '#F5F4F0', bold: true })}${cell(`${c.fatPct ? fmt(c.fatPct, 1) + '%' : '—'} / ${c.masaLibreGrasa ? fmt(c.masaLibreGrasa, 1) + ' kg' : '—'}`)}${cell('Somatotipo', { bg: '#F5F4F0', bold: true })}${cell(c.somato.ready ? `${c.somato.endo}-${c.somato.meso}-${c.somato.ecto} (${esc(c.somato.label)})` : '—')}</tr>`)}
+        <tr>${cell('% Grasa / MLG', { bg: '#F5F4F0', bold: true })}${cell(`${c.fatPct ? fmt(c.fatPct, 1) + '%' + (c.fatMethodUsed ? ' (' + esc(c.fatMethodUsed) + ')' : '') : '—'} / ${c.masaLibreGrasa ? fmt(c.masaLibreGrasa, 1) + ' kg' : '—'}`)}${cell('Somatotipo', { bg: '#F5F4F0', bold: true })}${cell(c.somato.ready ? `${c.somato.endo}-${c.somato.meso}-${c.somato.ecto} (${esc(c.somato.label)})` : '—')}</tr>`)}
       ${hdr('Nota Nutricia (SOAP)')}
       ${tbl(`
         <tr>${cell('S', { bg: '#EDF2EF', color: '#4E7363', bold: true, align: 'center' })}${cell(esc(px.soap.s || '').replace(/\n/g, '<br>'))}</tr>

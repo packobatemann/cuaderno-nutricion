@@ -1,5 +1,5 @@
 /* =========================================================================
-   NUTRISTUDIO ENGINE — Schema, Migración, Cálculos, Somatocarta & Solver
+   NUTRIIA ENGINE — Schema, Migración, Cálculos, Pliegues 2/4/6 & Somatocarta
    ========================================================================= */
 
 const STORAGE_KEY = 'hcn_cuaderno_clinico_v2';
@@ -69,7 +69,7 @@ function setPath(obj, path, val) {
 
 function defaultProfile() {
   return {
-    consultorio: 'NutriStudio · Mi Consultorio',
+    consultorio: 'NutriIA · Mi Consultorio',
     nombre: '',
     especialidad: 'Nutrición Clínica y Deportiva',
     cedula: '',
@@ -238,10 +238,14 @@ function normalizeState(raw) {
   }
   const patients = raw.patients.map(normalizePatient);
   const activeId = patients.some((p) => p.idKey === raw.activeId) ? raw.activeId : patients[0].idKey;
+  const mergedProfile = { ...defaultProfile(), ...(raw.profile || {}) };
+  if (mergedProfile.consultorio === 'NutriStudio · Mi Consultorio') {
+    mergedProfile.consultorio = 'NutriIA · Mi Consultorio';
+  }
   return {
     activeId,
     lastSavedAt: raw.lastSavedAt || Date.now(),
-    profile: { ...defaultProfile(), ...(raw.profile || {}) },
+    profile: mergedProfile,
     appointments: Array.isArray(raw.appointments) ? raw.appointments : [],
     customRecipes: Array.isArray(raw.customRecipes) ? raw.customRecipes : [],
     customDietTemplates: Array.isArray(raw.customDietTemplates) ? raw.customDietTemplates : [],
@@ -514,41 +518,311 @@ function classifySomatotype(endo, meso, ecto) {
 function calcHeathCarter(antro, peso, tallaCm) {
   const tri = parseNum(antro.pct);
   const sub = parseNum(antro.pcse);
-  const sup = parseNum(antro.supraespinal);
+  const supEff = parseNum(antro.supraespinal) || parseNum(antro.pcsi);
   const calPl = parseNum(antro.pantorrillaPl);
   const hum = parseNum(antro.dHumero);
   const fem = parseNum(antro.dFemur);
-  const armC = parseNum(antro.cBrazoContraido);
+  const armCEff = parseNum(antro.cBrazoContraido) || parseNum(antro.cBrazo);
   const calfC = parseNum(antro.cPantorrilla);
 
-  if (!(peso > 0 && tallaCm > 0 && tri > 0 && sub > 0 && sup > 0 && calPl > 0 && hum > 0 && fem > 0 && armC > 0 && calfC > 0)) {
-    return { ready: false, endo: 0, meso: 0, ecto: 0, x: 0, y: 0, label: 'Completa PCT, PCSE, Supraesp., Pantorrilla (pl.), Húmero, Fémur, C. brazo contraído y C. pantorrilla' };
-  }
-  // Endomorfia
-  const Xc = (tri + sub + sup) * (170.18 / tallaCm);
-  const endo = Math.max(0.1, -0.7182 + 0.1451 * Xc - 0.00068 * Xc * Xc + 0.0000014 * Xc * Xc * Xc);
-  // Mesomorfia
-  const cArm = armC - (tri / 10);
-  const cCalf = calfC - (calPl / 10);
-  const meso = Math.max(0.1, 0.858 * hum + 0.601 * fem + 0.188 * cArm + 0.161 * cCalf - 0.131 * tallaCm + 4.5);
-  // Ectomorfia (Índice ponderal)
-  const hwr = tallaCm / Math.cbrt(peso);
-  let ecto = 0.1;
-  if (hwr >= 40.75) ecto = 0.732 * hwr - 28.58;
-  else if (hwr > 38.25) ecto = 0.463 * hwr - 17.63;
-  else ecto = 0.1;
-  ecto = Math.max(0.1, ecto);
+  const missing = [];
+  if (!(peso > 0)) missing.push('Peso');
+  if (!(tallaCm > 0)) missing.push('Talla');
+  if (!(tri > 0)) missing.push('PCT');
+  if (!(sub > 0)) missing.push('PCSE');
+  if (!(supEff > 0)) missing.push('Supraespinal / PCSI');
+  if (!(calPl > 0)) missing.push('Pl. Pantorrilla');
+  if (!(hum > 0)) missing.push('D. Húmero');
+  if (!(fem > 0)) missing.push('D. Fémur');
+  if (!(armCEff > 0)) missing.push('C. Brazo contr.');
+  if (!(calfC > 0)) missing.push('C. Pantorrilla');
 
-  const somatoX = ecto - endo;
-  const somatoY = 2 * meso - (endo + ecto);
+  // Endomorfia
+  const endoReady = tallaCm > 0 && tri > 0 && sub > 0 && supEff > 0;
+  let endo = 0;
+  if (endoReady) {
+    const Xc = (tri + sub + supEff) * (170.18 / tallaCm);
+    endo = Math.max(0.1, -0.7182 + 0.1451 * Xc - 0.00068 * Xc * Xc + 0.0000014 * Xc * Xc * Xc);
+  }
+
+  // Mesomorfia
+  const mesoReady = tallaCm > 0 && tri > 0 && calPl > 0 && hum > 0 && fem > 0 && armCEff > 0 && calfC > 0;
+  let meso = 0;
+  if (mesoReady) {
+    const cArm = armCEff - (tri / 10);
+    const cCalf = calfC - (calPl / 10);
+    meso = Math.max(0.1, 0.858 * hum + 0.601 * fem + 0.188 * cArm + 0.161 * cCalf - 0.131 * tallaCm + 4.5);
+  }
+
+  // Ectomorfia (Índice ponderal)
+  const ectoReady = peso > 0 && tallaCm > 0;
+  let ecto = 0;
+  if (ectoReady) {
+    const hwr = tallaCm / Math.cbrt(peso);
+    if (hwr >= 40.75) ecto = 0.732 * hwr - 28.58;
+    else if (hwr > 38.25) ecto = 0.463 * hwr - 17.63;
+    else ecto = 0.1;
+    ecto = Math.max(0.1, ecto);
+  }
+
+  const ready = endoReady && mesoReady && ectoReady;
+  const somatoX = ready ? ecto - endo : 0;
+  const somatoY = ready ? 2 * meso - (endo + ecto) : 0;
+
   return {
-    ready: true,
-    endo: Number(endo.toFixed(1)),
-    meso: Number(meso.toFixed(1)),
-    ecto: Number(ecto.toFixed(1)),
-    x: Number(somatoX.toFixed(2)),
-    y: Number(somatoY.toFixed(2)),
-    label: classifySomatotype(endo, meso, ecto),
+    ready,
+    endoReady,
+    mesoReady,
+    ectoReady,
+    endo: endoReady ? Number(endo.toFixed(1)) : 0,
+    meso: mesoReady ? Number(meso.toFixed(1)) : 0,
+    ecto: ectoReady ? Number(ecto.toFixed(1)) : 0,
+    x: ready ? Number(somatoX.toFixed(2)) : 0,
+    y: ready ? Number(somatoY.toFixed(2)) : 0,
+    label: ready ? classifySomatotype(endo, meso, ecto) : (endoReady || ectoReady || mesoReady ? 'Cálculo parcial' : 'Sin medidas'),
+    missing,
+  };
+}
+
+function durninCoeffs(sexo, edadEff) {
+  if (sexo === 'M') {
+    if (edadEff < 17) return { c: 1.1533, m: 0.0643 };
+    if (edadEff <= 19) return { c: 1.1620, m: 0.0630 };
+    if (edadEff <= 29) return { c: 1.1631, m: 0.0632 };
+    if (edadEff <= 39) return { c: 1.1422, m: 0.0544 };
+    if (edadEff <= 49) return { c: 1.1620, m: 0.0700 };
+    return { c: 1.1715, m: 0.0779 };
+  }
+  if (edadEff < 17) return { c: 1.1369, m: 0.0598 };
+  if (edadEff <= 19) return { c: 1.1549, m: 0.0678 };
+  if (edadEff <= 29) return { c: 1.1599, m: 0.0717 };
+  if (edadEff <= 39) return { c: 1.1423, m: 0.0632 };
+  if (edadEff <= 49) return { c: 1.1333, m: 0.0612 };
+  return { c: 1.1339, m: 0.0645 };
+}
+
+function siriFromDc(dc) {
+  return dc > 0 ? Math.max(2, (495 / dc) - 450) : 0;
+}
+
+function calcBodyFat(antro, sexo, edad) {
+  const pcb = parseNum(antro.pcb);
+  const pct = parseNum(antro.pct);
+  const pcse = parseNum(antro.pcse);
+  const pcsi = parseNum(antro.pcsi);
+  const supra = parseNum(antro.supraespinal);
+  const abd = parseNum(antro.abdominal);
+  const muslo = parseNum(antro.muslo);
+  const pantPl = parseNum(antro.pantorrillaPl);
+
+  const siEff = pcsi > 0 ? pcsi : supra;
+  const supEff = supra > 0 ? supra : pcsi;
+  const usedDefaultAge = !(edad > 0);
+  const edadEff = edad > 0 ? edad : 25;
+
+  const allFolds = [
+    { key: 'pcb', label: 'PCB', val: pcb },
+    { key: 'pct', label: 'PCT', val: pct },
+    { key: 'pcse', label: 'PCSE', val: pcse },
+    { key: 'pcsi', label: 'PCSI', val: pcsi },
+    { key: 'supraespinal', label: 'Supraesp.', val: supra },
+    { key: 'abdominal', label: 'Abd.', val: abd },
+    { key: 'muslo', label: 'Muslo', val: muslo },
+    { key: 'pantorrillaPl', label: 'Pant.', val: pantPl },
+  ];
+  const capturedFolds = allFolds.filter((f) => f.val > 0);
+  const sum2 = pct + pcse;
+  const sum4Clin = pcb + pct + pcse + siEff;
+  const sum4Faulk = pct + pcse + supEff + abd;
+  const sum6 = pct + pcse + supEff + abd + muslo + pantPl;
+  const sum8 = pcb + pct + pcse + pcsi + supra + abd + muslo + pantPl;
+
+  const methods = {};
+
+  // 1) Slaughter 2 pliegues
+  if (pct > 0 && pcse > 0) {
+    const s2 = pct + pcse;
+    let pctVal = 0;
+    if (sexo === 'M') {
+      const kEdad = edadEff < 14 ? 1.7 : (edadEff < 16 ? 3.4 : 5.5);
+      pctVal = s2 > 35 ? (0.783 * s2 + 1.6) : (1.21 * s2 - 0.008 * s2 * s2 - kEdad);
+    } else {
+      pctVal = s2 > 35 ? (0.546 * s2 + 9.7) : (1.33 * s2 - 0.013 * s2 * s2 - 2.5);
+    }
+    methods.slaughter2 = {
+      key: 'slaughter2', ready: true, shortLabel: 'Slaughter 2p',
+      label: '2 pliegues — Slaughter (PCT + PCSE)',
+      pct: Math.max(2, pctVal), dc: 0, usesAge: sexo === 'M' && s2 <= 35,
+    };
+  } else if (pct > 0 && pantPl > 0) {
+    const s2p = pct + pantPl;
+    const pctVal = sexo === 'M' ? (0.735 * s2p + 1.0) : (0.610 * s2p + 5.1);
+    methods.slaughter2 = {
+      key: 'slaughter2', ready: true, shortLabel: 'Slaughter 2p',
+      label: '2 pliegues — Slaughter (PCT + Pantorrilla)',
+      pct: Math.max(2, pctVal), dc: 0, usesAge: false,
+    };
+  } else {
+    methods.slaughter2 = { key: 'slaughter2', ready: false, shortLabel: 'Slaughter 2p', label: '2 pliegues — Slaughter' };
+  }
+
+  // 2) 2 pliegues + Siri (Sloan / Wilmore / Durnin 2p)
+  if (sexo === 'F' && pct > 0 && siEff > 0) {
+    const dc = 1.0764 - 0.00081 * siEff - 0.00088 * pct;
+    methods.siri2 = {
+      key: 'siri2', ready: dc > 0, shortLabel: 'Siri 2p (Sloan)',
+      label: `2 pliegues + Siri — Sloan (${pcsi > 0 ? 'PCT + PCSI' : 'PCT + Supraesp.'})`,
+      pct: siriFromDc(dc), dc, usesAge: false,
+    };
+  } else if (sexo === 'M' && muslo > 0 && pcse > 0) {
+    const dc = 1.1043 - 0.001327 * muslo - 0.00131 * pcse;
+    methods.siri2 = {
+      key: 'siri2', ready: dc > 0, shortLabel: 'Siri 2p (Sloan)',
+      label: '2 pliegues + Siri — Sloan (Muslo + PCSE)',
+      pct: siriFromDc(dc), dc, usesAge: false,
+    };
+  } else if (abd > 0 && muslo > 0) {
+    const dc = 1.08543 - 0.000886 * abd - 0.0004 * muslo;
+    methods.siri2 = {
+      key: 'siri2', ready: dc > 0, shortLabel: 'Siri 2p (Wilmore)',
+      label: '2 pliegues + Siri — Wilmore (Abd. + Muslo)',
+      pct: siriFromDc(dc), dc, usesAge: false,
+    };
+  } else if (capturedFolds.length >= 2) {
+    let pair = null;
+    if (pct > 0 && pcse > 0) pair = [allFolds[1], allFolds[2]];
+    else if (pcb > 0 && pct > 0) pair = [allFolds[0], allFolds[1]];
+    else pair = [capturedFolds[0], capturedFolds[1]];
+    const pairSum = pair[0].val + pair[1].val;
+    const { c, m } = durninCoeffs(sexo, edadEff);
+    const dc = c - m * Math.log10(2 * pairSum);
+    methods.siri2 = {
+      key: 'siri2', ready: dc > 0, shortLabel: 'Durnin 2p + Siri',
+      label: `2 pliegues + Siri — Durnin (${pair[0].label} + ${pair[1].label})`,
+      pct: siriFromDc(dc), dc, usesAge: true,
+    };
+  } else {
+    methods.siri2 = { key: 'siri2', ready: false, shortLabel: 'Siri 2p', label: '2 pliegues + Siri' };
+  }
+
+  // 3) Durnin & Womersley 4 pliegues + Siri (permite Supraespinal si falta PCSI)
+  if (pcb > 0 && pct > 0 && pcse > 0 && siEff > 0) {
+    const { c, m } = durninCoeffs(sexo, edadEff);
+    const dc = c - m * Math.log10(sum4Clin);
+    const supraNote = pcsi === 0 && supra > 0 ? ' (usando Supraesp.)' : '';
+    methods.durnin = {
+      key: 'durnin', ready: dc > 0, shortLabel: 'Durnin 4p + Siri',
+      label: `4 pliegues — Durnin & Womersley + Siri${supraNote}`,
+      pct: siriFromDc(dc), dc, usesAge: true,
+      substituted: pcsi === 0 && supra > 0 ? 'Supraesp.→PCSI' : '',
+    };
+  } else {
+    methods.durnin = { key: 'durnin', ready: false, shortLabel: 'Durnin 4p + Siri', label: '4 pliegues — Durnin & Womersley + Siri' };
+  }
+
+  // 4) Petroski 4 pliegues + Siri
+  if (pct > 0 && pcse > 0 && siEff > 0 && pantPl > 0) {
+    const s4p = pct + pcse + siEff + pantPl;
+    const dc = sexo === 'M'
+      ? (1.10726863 - 0.00081201 * s4p + 0.00000212 * s4p * s4p - 0.00041761 * edadEff)
+      : (1.1954713 - 0.07513507 * Math.log10(s4p) - 0.00041072 * edadEff);
+    methods.petroski = {
+      key: 'petroski', ready: dc > 0, shortLabel: 'Petroski 4p + Siri',
+      label: '4 pliegues — Petroski + Siri',
+      pct: siriFromDc(dc), dc, usesAge: true,
+    };
+  } else {
+    methods.petroski = { key: 'petroski', ready: false, shortLabel: 'Petroski 4p + Siri', label: '4 pliegues — Petroski + Siri' };
+  }
+
+  // 5) Faulkner 4 pliegues
+  if (pct > 0 && pcse > 0 && supEff > 0 && abd > 0) {
+    methods.faulkner = {
+      key: 'faulkner', ready: true, shortLabel: 'Faulkner 4p',
+      label: '4 pliegues — Faulkner',
+      pct: Math.max(2, (sum4Faulk * 0.153) + 5.783), dc: 0, usesAge: false,
+    };
+  } else {
+    methods.faulkner = { key: 'faulkner', ready: false, shortLabel: 'Faulkner 4p', label: '4 pliegues — Faulkner' };
+  }
+
+  // 6) Yuhasz / Carter 6 pliegues
+  if (pct > 0 && pcse > 0 && supEff > 0 && abd > 0 && muslo > 0 && pantPl > 0) {
+    methods.yuhasz = {
+      key: 'yuhasz', ready: true, shortLabel: 'Yuhasz 6p',
+      label: '6 pliegues — Yuhasz / Carter',
+      pct: Math.max(2, sexo === 'M' ? (sum6 * 0.1051) + 2.585 : (sum6 * 0.1548) + 3.58),
+      dc: 0, usesAge: false,
+    };
+  } else {
+    methods.yuhasz = { key: 'yuhasz', ready: false, shortLabel: 'Yuhasz 6p', label: '6 pliegues — Yuhasz / Carter' };
+  }
+
+  // 7) Respaldo Durnin para cualesquiera 4+ pliegues capturados
+  if (capturedFolds.length >= 4) {
+    const pick4 = capturedFolds.slice(0, 4);
+    const sAny4 = pick4.reduce((a, f) => a + f.val, 0);
+    const { c, m } = durninCoeffs(sexo, edadEff);
+    const dc = c - m * Math.log10(sAny4);
+    methods.durnin4any = {
+      key: 'durnin4any', ready: dc > 0, shortLabel: '4p est. + Siri',
+      label: `4 pliegues est. + Siri (${pick4.map((f) => f.label).join('+')})`,
+      pct: siriFromDc(dc), dc, usesAge: true,
+    };
+  } else {
+    methods.durnin4any = { key: 'durnin4any', ready: false, shortLabel: '4p est. + Siri', label: '4 pliegues est. + Siri' };
+  }
+
+  const selectedKey = antro.formulaGrasa || 'durnin';
+  let fatPct = 0;
+  let fatDc = 0;
+  let fatMethodUsed = '';
+  let fatMethodKey = selectedKey;
+  const notes = [];
+
+  if (selectedKey === 'manual') {
+    fatPct = parseNum(antro.grasaManual);
+    fatMethodUsed = 'Manual (% directo / BIA)';
+  } else if (methods[selectedKey] && methods[selectedKey].ready) {
+    const m = methods[selectedKey];
+    fatPct = m.pct;
+    fatDc = m.dc || 0;
+    fatMethodUsed = m.label;
+    fatMethodKey = m.key;
+    if (m.substituted) notes.push(`Usando ${m.substituted}`);
+    if (usedDefaultAge && m.usesAge) notes.push('Edad vacía → usando 25a (captura Edad en Ficha)');
+  } else if (capturedFolds.length >= 2) {
+    const order = capturedFolds.length >= 4
+      ? ['durnin', 'petroski', 'faulkner', 'yuhasz', 'durnin4any', 'slaughter2', 'siri2']
+      : (selectedKey === 'slaughter2' ? ['slaughter2', 'siri2'] : ['siri2', 'slaughter2']);
+    const fallbackKey = order.find((k) => methods[k] && methods[k].ready);
+    if (fallbackKey) {
+      const m = methods[fallbackKey];
+      fatPct = m.pct;
+      fatDc = m.dc || 0;
+      fatMethodUsed = m.label;
+      fatMethodKey = m.key;
+      const reqMissing = selectedKey === 'durnin'
+        ? ['pcb', 'pct', 'pcse', 'pcsi'].filter((k) => (k === 'pcsi' ? !(siEff > 0) : !(parseNum(antro[k]) > 0))).map((k) => k.toUpperCase()).join('/')
+        : '';
+      if (reqMissing) notes.push(`Falta ${reqMissing} p/ Durnin 4p · usando ${m.shortLabel}`);
+      else notes.push(`Auto-respaldo: usando ${m.shortLabel}`);
+      if (usedDefaultAge && m.usesAge) notes.push('Edad vacía → usando 25a (captura Edad en Ficha)');
+    }
+  }
+
+  const compareKeys = ['slaughter2', 'siri2', 'durnin', 'petroski', 'faulkner', 'yuhasz'];
+  const fatCompare = compareKeys
+    .filter((k) => methods[k] && methods[k].ready)
+    .map((k) => ({ key: k, shortLabel: methods[k].shortLabel, pct: methods[k].pct, dc: methods[k].dc || 0 }));
+
+  return {
+    pcb, pct, pcse, pcsi, supra, abd, muslo, pantPl,
+    sum2, sum4Clin, sum4Faulk, sum6, sum8,
+    foldsCount: capturedFolds.length,
+    fatPct, fatDc, fatMethodUsed, fatMethodKey,
+    fatNote: notes.join(' · '),
+    fatCompare,
   };
 }
 
@@ -579,7 +853,8 @@ function computeAll(px) {
   const sexo = px.id.sexo || 'F';
   const peso = parseNum(px.antro.pesoActual);
   const pesoHab = parseNum(px.antro.pesoHabitual);
-  const tallaCm = parseNum(px.antro.talla);
+  const rawTalla = parseNum(px.antro.talla);
+  const tallaCm = (rawTalla > 0 && rawTalla < 3) ? rawTalla * 100 : rawTalla;
   const tallaM = tallaCm / 100;
   const cintura = parseNum(px.antro.cCintura);
   const cadera = parseNum(px.antro.cCadera);
@@ -609,39 +884,12 @@ function computeAll(px) {
     else compCat = rComp > 11.0 ? 'Pequeña' : (rComp >= 10.1 ? 'Mediana' : 'Grande');
   }
 
-  const pcb = parseNum(px.antro.pcb), pct = parseNum(px.antro.pct), pcse = parseNum(px.antro.pcse), pcsi = parseNum(px.antro.pcsi);
-  const supra = parseNum(px.antro.supraespinal), abd = parseNum(px.antro.abdominal), muslo = parseNum(px.antro.muslo), pantPl = parseNum(px.antro.pantorrillaPl);
-
-  const sum4Clin = pcb + pct + pcse + pcsi;
-  const sum4Faulk = pct + pcse + supra + abd;
-  const sum6 = pct + pcse + supra + abd + muslo + pantPl;
-  const sum8 = pcb + pct + pcse + pcsi + supra + abd + muslo + pantPl;
-
-  let fatPct = 0;
-  const fGrasa = px.antro.formulaGrasa || 'durnin';
-  if (fGrasa === 'manual') fatPct = parseNum(px.antro.grasaManual);
-  else if (fGrasa === 'faulkner' && sum4Faulk > 0) fatPct = (sum4Faulk * 0.153) + 5.783;
-  else if (fGrasa === 'yuhasz' && sum6 > 0) fatPct = sexo === 'M' ? (sum6 * 0.1051) + 2.585 : (sum6 * 0.1548) + 3.58;
-  else if (fGrasa === 'durnin' && pcb > 0 && pct > 0 && pcse > 0 && pcsi > 0 && edad > 0) {
-    let c = 1.1567, m = 0.0717;
-    if (sexo === 'M') {
-      if (edad < 17) { c = 1.1533; m = 0.0643; }
-      else if (edad <= 19) { c = 1.1620; m = 0.0630; }
-      else if (edad <= 29) { c = 1.1631; m = 0.0632; }
-      else if (edad <= 39) { c = 1.1422; m = 0.0544; }
-      else if (edad <= 49) { c = 1.1620; m = 0.0700; }
-      else { c = 1.1715; m = 0.0779; }
-    } else {
-      if (edad < 17) { c = 1.1369; m = 0.0598; }
-      else if (edad <= 19) { c = 1.1549; m = 0.0678; }
-      else if (edad <= 29) { c = 1.1599; m = 0.0717; }
-      else if (edad <= 39) { c = 1.1423; m = 0.0632; }
-      else if (edad <= 49) { c = 1.1333; m = 0.0612; }
-      else { c = 1.1339; m = 0.0645; }
-    }
-    const dc = c - m * Math.log10(sum4Clin);
-    fatPct = dc > 0 ? Math.max(0, (495 / dc) - 450) : 0;
-  }
+  const bf = calcBodyFat(px.antro, sexo, edad);
+  const {
+    pcb, pct, pcse, pcsi, supra, abd, muslo, pantPl,
+    sum2, sum4Clin, sum4Faulk, sum6, sum8, foldsCount,
+    fatPct, fatDc, fatMethodUsed, fatMethodKey, fatNote, fatCompare,
+  } = bf;
   const masaGrasa = (peso > 0 && fatPct > 0) ? peso * (fatPct / 100) : 0;
   const masaLibreGrasa = (peso > 0 && fatPct > 0) ? peso - masaGrasa : 0;
 
@@ -774,7 +1022,9 @@ function computeAll(px) {
     imc, imcCat, pctPesoHab, pesoIdeal, pesoAjustado,
     icc, iccCat, ice, iceCat, rComp, compCat,
     pcb, pct, pcse, pcsi, supra, abd, muslo, pantPl,
-    sum4Clin, sum4Faulk, sum6, sum8, fatPct, masaGrasa, masaLibreGrasa,
+    sum2, sum4Clin, sum4Faulk, sum6, sum8, foldsCount,
+    fatPct, fatDc, fatMethodUsed, fatMethodKey, fatNote, fatCompare,
+    masaGrasa, masaLibreGrasa,
     somato, workoutMetrics,
     r24Rows, r24Eq, r24KcalSmae, r24P, r24L, r24HC,
     r24KcalHC, r24KcalL, r24KcalP, r24Kcal449,
@@ -921,21 +1171,22 @@ function renderSomatocartaSvg(somato) {
     const px = Math.max(24, Math.min(W - 24, mapX(somato.x)));
     const py = Math.max(22, Math.min(H - 22, mapY(somato.y)));
     pointSvg = `
-      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="10" fill="#4E7363" fill-opacity="0.18"/>
-      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" fill="#4E7363" stroke="#FFFFFF" stroke-width="2"/>
-      <text x="${(px + (somato.x > 3 ? -8 : 10)).toFixed(1)}" y="${(py - 8).toFixed(1)}" font-size="11" font-weight="600" fill="#262523" text-anchor="${somato.x > 3 ? 'end' : 'start'}">${esc(somato.x.toFixed(1))}, ${esc(somato.y.toFixed(1))}</text>`;
+      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="12" fill="#7A4762" fill-opacity="0.22"/>
+      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="#7A4762" stroke="#FFFFFF" stroke-width="2"/>
+      <text x="${(px + (somato.x > 3 ? -10 : 12)).toFixed(1)}" y="${(py - 8).toFixed(1)}" font-size="11.5" font-weight="700" fill="#262523" text-anchor="${somato.x > 3 ? 'end' : 'start'}">${esc(somato.x.toFixed(1))}, ${esc(somato.y.toFixed(1))}</text>`;
   } else {
-    pointSvg = `<text x="${cx}" y="${mapY(1)}" font-size="11" fill="#75726C" text-anchor="middle">Captura diámetros y pliegues para graficar</text>`;
+    pointSvg = `<text x="${cx}" y="${mapY(1.2)}" font-size="10.5" font-weight="600" fill="#7A4762" text-anchor="middle">Faltan diámetros/perímetros</text>
+      <text x="${cx}" y="${mapY(-0.8)}" font-size="10" fill="#6B655B" text-anchor="middle">para ubicar el punto en el triángulo</text>`;
   }
 
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Somatocarta Heath-Carter">
     <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>
-    <path d="${path}" fill="#ECF2EF" fill-opacity="0.55" stroke="#B7C9BF" stroke-width="1.5"/>
-    <line x1="${mapX(-8)}" y1="${cy}" x2="${mapX(8)}" y2="${cy}" stroke="#D8D4CC" stroke-dasharray="4 3" stroke-width="1"/>
-    <line x1="${cx}" y1="${mapY(-10)}" x2="${cx}" y2="${mapY(14)}" stroke="#D8D4CC" stroke-dasharray="4 3" stroke-width="1"/>
-    <text x="${mesoPt[0]}" y="${mesoPt[1] - 10}" font-size="11" font-weight="600" fill="#4A4843" text-anchor="middle">MESOMORFIA</text>
-    <text x="${endoPt[0] + 2}" y="${endoPt[1] + 18}" font-size="11" font-weight="600" fill="#4A4843" text-anchor="start">ENDOMORFIA</text>
-    <text x="${ectoPt[0] - 2}" y="${ectoPt[1] + 18}" font-size="11" font-weight="600" fill="#4A4843" text-anchor="end">ECTOMORFIA</text>
+    <path d="${path}" fill="#F3E5EC" fill-opacity="0.68" stroke="#C59AB0" stroke-width="1.8"/>
+    <line x1="${mapX(-8)}" y1="${cy}" x2="${mapX(8)}" y2="${cy}" stroke="#C9B9C1" stroke-dasharray="4 3" stroke-width="1.1"/>
+    <line x1="${cx}" y1="${mapY(-10)}" x2="${cx}" y2="${mapY(14)}" stroke="#C9B9C1" stroke-dasharray="4 3" stroke-width="1.1"/>
+    <text x="${mesoPt[0]}" y="${mesoPt[1] - 10}" font-size="11" font-weight="700" fill="#5E354B" text-anchor="middle">MESOMORFIA (músculo)</text>
+    <text x="${endoPt[0] + 2}" y="${endoPt[1] + 18}" font-size="10.5" font-weight="700" fill="#96651C" text-anchor="start">ENDOMORFIA (grasa)</text>
+    <text x="${ectoPt[0] - 2}" y="${ectoPt[1] + 18}" font-size="10.5" font-weight="700" fill="#316678" text-anchor="end">ECTOMORFIA (lineal)</text>
     ${pointSvg}
   </svg>`;
 }
@@ -970,8 +1221,8 @@ function renderEvolutionChartSvg(history, metricKey, unit, color = '#4E7363') {
   const gridLines = [0, 0.5, 1].map((t) => {
     const v = maxV - t * (maxV - minV);
     const y = padT + t * plotH;
-    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#E8E5DE" stroke-width="1"/>
-            <text x="${padL - 6}" y="${(y + 4).toFixed(1)}" font-size="10.5" fill="#75726C" text-anchor="end">${v.toFixed(1)}</text>`;
+    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#D5CEBF" stroke-width="1.2"/>
+            <text x="${padL - 6}" y="${(y + 4).toFixed(1)}" font-size="10.5" fill="#635D53" text-anchor="end">${v.toFixed(1)}</text>`;
   }).join('');
 
   const dots = rows.map((r, i) => {
@@ -1054,7 +1305,7 @@ function draftSoap(px) {
   }).filter(Boolean).join('; ');
   const vitStr = [px.vitales.fc && `FC ${px.vitales.fc}`, px.vitales.fr && `FR ${px.vitales.fr}`, px.vitales.ta && `T/A ${px.vitales.ta}`, px.vitales.temp && `Temp ${px.vitales.temp}°C`].filter(Boolean).join(', ');
   const o = [
-    `A (Antropométricos): Peso ${c.peso ? fmt(c.peso, 1) + ' kg' : '—'}; talla ${c.tallaCm ? fmt(c.tallaCm, 1) + ' cm' : '—'}; IMC ${c.imc ? fmt(c.imc, 1) + ' kg/m² (' + c.imcCat + ')' : '—'}${c.cintura ? '; cintura ' + fmt(c.cintura, 1) + ' cm' : ''}${c.cadera ? '; cadera ' + fmt(c.cadera, 1) + ' cm' : ''}${c.icc ? '; ICC ' + fmt(c.icc, 2) + ' (' + c.iccCat + ')' : ''}${c.pct ? '; PCT ' + fmt(c.pct, 1) + ' mm' : ''}${c.pcse ? '; PCSE ' + fmt(c.pcse, 1) + ' mm' : ''}${c.fatPct ? '; % grasa ' + fmt(c.fatPct, 1) + '%' : ''}${c.somato.ready ? `; Somatotipo ${c.somato.endo}-${c.somato.meso}-${c.somato.ecto} (${c.somato.label})` : ''}.`,
+    `A (Antropométricos): Peso ${c.peso ? fmt(c.peso, 1) + ' kg' : '—'}; talla ${c.tallaCm ? fmt(c.tallaCm, 1) + ' cm' : '—'}; IMC ${c.imc ? fmt(c.imc, 1) + ' kg/m² (' + c.imcCat + ')' : '—'}${c.cintura ? '; cintura ' + fmt(c.cintura, 1) + ' cm' : ''}${c.cadera ? '; cadera ' + fmt(c.cadera, 1) + ' cm' : ''}${c.icc ? '; ICC ' + fmt(c.icc, 2) + ' (' + c.iccCat + ')' : ''}${c.pct ? '; PCT ' + fmt(c.pct, 1) + ' mm' : ''}${c.pcse ? '; PCSE ' + fmt(c.pcse, 1) + ' mm' : ''}${c.fatPct ? `; % grasa ${fmt(c.fatPct, 1)}% (${c.fatMethodUsed || 'pliegues'})` : ''}${c.somato.ready ? `; Somatotipo ${c.somato.endo}-${c.somato.meso}-${c.somato.ecto} (${c.somato.label})` : ''}.`,
     `B (Bioquímicos): ${bioStr}`,
     `C (Clínicos): ${sigPos || 'Sin signos físicos de deficiencia'}${vitStr ? '. Vitales: ' + vitStr : ''}.`,
     `D (Dietéticos): R24 con ${fmtInt(c.r24KcalSmae)} kcal/día por SMAE (${fmt(c.r24P, 1)} g P, ${fmt(c.r24L, 1)} g L, ${fmt(c.r24HC, 1)} g HC). Requerimiento (${c.activeEq.label}): GEB ${fmt(c.activeEq.geb, 1)} kcal y GET prescrito ${fmtInt(c.vetPrescrito)} kcal/día.`,

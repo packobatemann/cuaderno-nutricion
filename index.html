@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#F7F6F2" />
+  <meta name="theme-color" content="#F1ECE1" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="NutriStudio" />
-  <title>NutriStudio — Expediente, Menús SMAE &amp; Entrenamiento</title>
+  <meta name="apple-mobile-web-app-title" content="NutriIA" />
+  <title>NutriIA — Expediente, Menús SMAE &amp; Entrenamiento</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
@@ -21,9 +21,12 @@
        =================================================================== -->
   <header class="app-header">
     <div class="app-header-inner">
-      <div class="brand-mark" aria-hidden="true" title="NutriStudio">
-        <svg viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
-      </div>
+      <button type="button" id="btn-brand-home" class="brand-lockup" aria-label="NutriIA — ir a Inicio" title="NutriIA">
+        <span class="brand-leaf" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        </span>
+        <span class="brand-wordmark">Nutri<span class="brand-ia">IA</span></span>
+      </button>
 
       <button type="button" id="btn-open-patients" class="px-pill-btn" aria-label="Abrir lista de pacientes">
         <span id="save-dot" class="save-dot" aria-hidden="true"></span>
@@ -36,11 +39,14 @@
 
       <div class="header-actions">
         <button type="button" id="btn-install-app" class="btn btn-soft btn-sm" style="display:none">Instalar</button>
+        <button type="button" id="btn-open-ai" class="btn btn-ai" aria-label="Abrir asistente NutriIA" title="Asistente NutriIA">
+          <span aria-hidden="true">✦</span><span class="ai-lbl-desktop"> IA</span>
+        </button>
         <button type="button" id="btn-new-px" class="btn btn-accent" aria-label="Nuevo paciente">
           <span>+</span><span class="btn-text-desktop"> Nuevo</span>
         </button>
         <button type="button" id="btn-open-export" class="btn btn-icon-label" aria-label="Exportar y compartir">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
           </svg>
           <span class="btn-text-desktop">Exportar</span>
@@ -48,7 +54,7 @@
       </div>
     </div>
 
-    <nav class="app-nav" aria-label="Navegación principal de NutriStudio">
+    <nav class="app-nav" aria-label="Navegación principal de NutriIA">
       <div role="tablist" class="nav-track">
         <button type="button" role="tab" id="tab-inicio" data-sheet="inicio" aria-selected="true" class="nav-item">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
@@ -86,7 +92,7 @@
     <section id="sheet-inicio" class="sheet-section panel-animate" role="tabpanel" aria-labelledby="tab-inicio">
       <div class="sheet-hero">
         <div>
-          <h1 class="sheet-title" id="home-title">NutriStudio</h1>
+          <h1 class="sheet-title" id="home-title">NutriIA</h1>
           <div class="sheet-sub" id="home-subtitle">Tu suite personal de nutrición clínica, menús y entrenamiento</div>
         </div>
         <button type="button" id="btn-home-new" class="btn btn-accent">+ Nuevo paciente</button>
@@ -95,7 +101,7 @@
       <div class="stats-row" id="home-stats"></div>
 
       <!-- Mi Consultorio Profile -->
-      <details class="app-card">
+      <details class="app-card theme-sage">
         <summary>
           <div class="card-title-group">
             <h2 class="card-title">Mi perfil / Consultorio</h2>
@@ -130,9 +136,9 @@
       </details>
 
       <!-- Patient Directory Cards -->
-      <div class="app-card">
+      <div class="app-card theme-terracotta">
         <div class="card-action-bar">
-          <strong style="font-size:14px;color:var(--ink)">Pacientes</strong>
+          <strong style="font-size:14.5px;color:var(--ink)">Pacientes</strong>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
             <input id="home-px-search" type="search" placeholder="Buscar paciente…" class="tb-input" style="min-width:170px" />
             <select id="home-px-filter" class="tb-select" aria-label="Filtrar por objetivo">
@@ -146,7 +152,7 @@
       </div>
 
       <!-- Agenda de Citas -->
-      <details class="app-card" open>
+      <details class="app-card theme-honey" open>
         <summary>
           <div class="card-title-group">
             <h2 class="card-title">Agenda de consultas</h2>
@@ -155,7 +161,7 @@
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <div class="card-body flush">
-          <form id="agenda-form" class="adder-row" autocomplete="off" style="border-top:none;border-bottom:1px solid var(--grid)">
+          <form id="agenda-form" class="adder-row" autocomplete="off" style="border-top:none;border-bottom:1.25px solid var(--c-border)">
             <div class="adder-field">
               <label for="ag-px">Paciente</label>
               <input id="ag-px" type="text" placeholder="Nombre" required />
@@ -212,17 +218,17 @@
       </div>
 
       <div class="jump-strip">
-        <a class="jump-chip" href="#sec-ficha">Ficha</a>
-        <a class="jump-chip" href="#sec-ant">Antecedentes</a>
-        <a class="jump-chip" href="#sec-clinicos">Clínicos</a>
-        <a class="jump-chip" href="#sec-bio">Bioquímicos</a>
-        <a class="jump-chip" href="#sec-antro">Antropometría</a>
-        <a class="jump-chip" href="#sec-evolucion">Somatocarta y Evolución</a>
-        <a class="jump-chip" href="#sec-dieta">Dieta</a>
+        <a class="jump-chip theme-sage" href="#sec-ficha">Ficha</a>
+        <a class="jump-chip theme-terracotta" href="#sec-ant">Antecedentes</a>
+        <a class="jump-chip theme-olive" href="#sec-clinicos">Clínicos</a>
+        <a class="jump-chip theme-teal" href="#sec-bio">Bioquímicos</a>
+        <a class="jump-chip theme-honey" href="#sec-antro">Antropometría y Grasa</a>
+        <a class="jump-chip theme-plum" href="#sec-evolucion">Somatocarta y Evolución</a>
+        <a class="jump-chip theme-sage" href="#sec-dieta">Dieta</a>
       </div>
 
       <!-- 2.1 Ficha -->
-      <details id="sec-ficha" class="app-card" open>
+      <details id="sec-ficha" class="app-card theme-sage" open>
         <summary>
           <div class="card-title-group">
             <h2 class="card-title">1. Ficha de identificación</h2>
@@ -290,7 +296,7 @@
       </details>
 
       <!-- 2.2 Antecedentes -->
-      <details id="sec-ant" class="app-card" open>
+      <details id="sec-ant" class="app-card theme-terracotta" open>
         <summary>
           <div class="card-title-group">
             <h2 class="card-title">2. Antecedentes</h2>
@@ -316,7 +322,7 @@
       </details>
 
       <!-- 2.3 Clínicos -->
-      <details id="sec-clinicos" class="app-card" open>
+      <details id="sec-clinicos" class="app-card theme-olive" open>
         <summary>
           <div class="card-title-group">
             <h2 class="card-title">3. Indicadores físicos y vitales</h2>
@@ -341,7 +347,7 @@
       </details>
 
       <!-- 2.4 Bioquímicos -->
-      <details id="sec-bio" class="app-card" open>
+      <details id="sec-bio" class="app-card theme-teal" open>
         <summary>
           <div class="card-title-group">
             <h2 class="card-title">4. Indicadores bioquímicos</h2>
@@ -364,7 +370,7 @@
       </details>
 
       <!-- 2.5 Antropometría completa (incluye diámetros ISAK) -->
-      <details id="sec-antro" class="app-card" open>
+      <details id="sec-antro" class="app-card theme-honey" open>
         <summary>
           <div class="card-title-group">
             <h2 class="card-title">5. Antropometría y pliegues ISAK</h2>
@@ -409,15 +415,19 @@
                     <td class="cell-lbl">Fórmula % grasa</td>
                     <td>
                       <select data-bind="antro.formulaGrasa" class="cell-select" aria-label="Fórmula de grasa">
-                        <option value="durnin">Durnin &amp; Womersley + Siri</option>
-                        <option value="faulkner">Faulkner (4 pliegues)</option>
-                        <option value="yuhasz">Yuhasz / Carter (6 pliegues)</option>
-                        <option value="manual">Manual</option>
+                        <option value="durnin">4 pliegues — Durnin &amp; Womersley + Siri</option>
+                        <option value="slaughter2">2 pliegues — Slaughter (PCT + PCSE / Pant.)</option>
+                        <option value="siri2">2 pliegues + Siri — Densidad (Sloan / Durnin 2p)</option>
+                        <option value="petroski">4 pliegues — Petroski + Siri</option>
+                        <option value="faulkner">4 pliegues — Faulkner</option>
+                        <option value="yuhasz">6 pliegues — Yuhasz / Carter (ISAK)</option>
+                        <option value="manual">Manual (% directo / BIA)</option>
                       </select>
                     </td>
                   </tr>
                   <tr id="row-grasa-manual" style="display:none"><td class="cell-lbl">% Grasa manual</td><td><input data-bind="antro.grasaManual" class="cell-input num" type="text" inputmode="decimal" /></td></tr>
                   <tr><td class="cell-lbl">% Grasa / MG / MLG</td><td class="cell-fx wrap" id="fx-composicion">—</td></tr>
+                  <tr><td class="cell-lbl">Comparar métodos</td><td class="cell-fx wrap" id="fx-fat-compare">—</td></tr>
                 </tbody>
               </table>
             </div>
@@ -430,7 +440,7 @@
       </details>
 
       <!-- 2.6 Somatocarta + Evolución (estilo NutriMind) -->
-      <details id="sec-evolucion" class="app-card" open>
+      <details id="sec-evolucion" class="app-card theme-plum" open>
         <summary>
           <div class="card-title-group">
             <h2 class="card-title">6. Somatocarta Heath-Carter y evolución</h2>
@@ -447,6 +457,7 @@
               </div>
               <div class="svg-wrap" id="somato-svg-wrap"></div>
               <div class="somato-scores" id="somato-scores"></div>
+              <div class="somato-help" id="somato-help"></div>
             </div>
 
             <div class="chart-card">
@@ -488,7 +499,7 @@
       </details>
 
       <!-- 2.7 Dieta Habitual y Frecuencia -->
-      <details id="sec-dieta" class="app-card">
+      <details id="sec-dieta" class="app-card theme-sage">
         <summary>
           <div class="card-title-group">
             <h2 class="card-title">7. Hábitos, dieta habitual y frecuencia</h2>
@@ -531,7 +542,7 @@
         <div class="hero-kpi" id="r24-header-kpi"></div>
       </div>
 
-      <details class="app-card" open>
+      <details class="app-card theme-honey" open>
         <summary>
           <div class="card-title-group"><h2 class="card-title">1. Recordatorio de 24 horas</h2><span class="card-hint">Registro por tiempos y buscador rápido de alimentos</span></div>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -550,7 +561,7 @@
         </div>
       </details>
 
-      <details class="app-card" open>
+      <details class="app-card theme-olive" open>
         <summary>
           <div class="card-title-group"><h2 class="card-title">2. Cuantificación SMAE y adecuación del R24</h2><span class="card-hint">Totales automáticos y resumen 4-4-9</span></div>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -583,7 +594,7 @@
         </div>
       </details>
 
-      <details class="app-card" open>
+      <details class="app-card theme-teal" open>
         <summary>
           <div class="card-title-group"><h2 class="card-title">3. Requerimiento energético (GEB / GET)</h2><span class="card-hint">Suma opcional de gasto calórico de tu rutina (METs)</span></div>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -613,7 +624,7 @@
         </div>
       </details>
 
-      <details class="app-card" open>
+      <details class="app-card theme-plum" open>
         <summary>
           <div class="card-title-group"><h2 class="card-title">4. Dietosintético y tiempos de comida</h2><span class="card-hint">Macros objetivo y fraccionamiento</span></div>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -636,7 +647,7 @@
         </div>
       </details>
 
-      <details class="app-card" open>
+      <details class="app-card theme-sage" open>
         <summary>
           <div class="card-title-group"><h2 class="card-title">5. Matriz de equivalentes SMAE por tiempo</h2><span class="card-hint">Cuadra automáticamente tus raciones en 1 toque</span></div>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -673,7 +684,7 @@
       </div>
 
       <!-- Plantillas 7 días -->
-      <details class="app-card">
+      <details class="app-card theme-olive">
         <summary>
           <div class="card-title-group"><h2 class="card-title">Plantillas de plan rápido</h2><span class="card-hint">Aplica una base de 7 días o guarda el menú actual como plantilla</span></div>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -687,7 +698,7 @@
       </details>
 
       <!-- Recetario Interactivo -->
-      <details class="app-card">
+      <details class="app-card theme-terracotta">
         <summary>
           <div class="card-title-group"><h2 class="card-title">Recetario y “Mis recetas”</h2><span class="card-hint">Busca entre 24+ recetas o crea las tuyas e insértalas en cualquier día</span></div>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -714,7 +725,7 @@
       </details>
 
       <!-- Suplementación -->
-      <details class="app-card" open>
+      <details class="app-card theme-plum" open>
         <summary>
           <div class="card-title-group"><h2 class="card-title">Protocolo de suplementación</h2><span class="card-hint">Catálogo clínico/deportivo con dosis, horario e indicación</span></div>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -735,7 +746,7 @@
       </details>
 
       <!-- Ficha del Plan & Recomendaciones -->
-      <details class="app-card" open>
+      <details class="app-card theme-sage" open>
         <summary>
           <div class="card-title-group"><h2 class="card-title">Ficha del plan y recomendaciones</h2><span class="card-hint">Se sincroniza automáticamente con tu expediente</span></div>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -788,7 +799,7 @@
       </div>
 
       <!-- Configuración general de entreno -->
-      <div class="app-card">
+      <div class="app-card theme-teal">
         <div class="kv-grid top-clean">
           <div class="kv-cell"><label class="kv-label" for="wk-obj">Objetivo del entreno</label><input id="wk-obj" data-bind="workout.objetivo" class="cell-input" type="text" placeholder="Recomposición / Fuerza" /></div>
           <div class="kv-cell"><label class="kv-label" for="wk-lvl">Nivel</label><select id="wk-lvl" data-bind="workout.nivel" class="cell-select"><option>Principiante</option><option>Intermedio</option><option>Intermedio / Avanzado</option><option>Avanzado</option></select></div>
@@ -798,7 +809,7 @@
       </div>
 
       <!-- Plantillas de rutina -->
-      <details class="app-card" open>
+      <details class="app-card theme-terracotta" open>
         <summary>
           <div class="card-title-group"><h2 class="card-title">Plantillas de rutina (1 clic)</h2><span class="card-hint">Full Body, Torso/Pierna, Push/Pull/Legs, En Casa o Cardio + Core</span></div>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -831,7 +842,7 @@
         </div>
       </div>
 
-      <div class="app-card">
+      <div class="app-card theme-plum">
         <div class="card-action-bar">
           <strong style="font-size:14px;color:var(--ink)">Diagnósticos nutricionales (PES)</strong>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
@@ -842,7 +853,7 @@
         <div class="card-body" id="pes-container"></div>
       </div>
 
-      <div class="app-card">
+      <div class="app-card theme-sage">
         <div class="card-action-bar"><strong style="font-size:14px;color:var(--ink)">Nota nutricia (S · O · A · P)</strong></div>
         <div class="sheet-scroll">
           <table class="grid-table">
@@ -918,12 +929,59 @@
     </div>
   </dialog>
 
+  <button type="button" id="btn-fab-ai" class="ai-fab" aria-label="Abrir asistente NutriIA">
+    <span class="fab-spark" aria-hidden="true">✦</span>
+    <span>NutriIA</span>
+  </button>
+
+  <!-- Asistente NutriIA Modal -->
+  <dialog id="ai-dialog" class="sheet-dialog ai-dialog" aria-labelledby="ai-dialog-title">
+    <div class="dialog-handle" aria-hidden="true"></div>
+    <div class="dialog-head">
+      <div>
+        <h2 id="ai-dialog-title">Asistente NutriIA</h2>
+        <div style="font-size:11.5px;color:#6E5120">Copiloto local de consulta, pliegues, SMAE e interfaz</div>
+      </div>
+      <button type="button" id="btn-close-ai-dialog" class="btn btn-sm">Cerrar</button>
+    </div>
+    <div class="dialog-body">
+      <div id="ai-workflow-strip" class="ai-workflow-strip" aria-label="Avance del expediente"></div>
+
+      <div class="ai-quick-row">
+        <button type="button" class="ai-quick-chip" data-ai-action="audit">Revisar expediente</button>
+        <button type="button" class="ai-quick-chip" data-ai-action="auto_plan">Auto-armar dieta + SMAE</button>
+        <button type="button" class="ai-quick-chip" data-ai-action="auto_workout">Sugerir rutina</button>
+        <button type="button" class="ai-quick-chip" data-ai-action="auto_soap">Redactar PES + SOAP</button>
+        <button type="button" class="ai-quick-chip" data-ai-action="explain_somato">¿Qué es Somatocarta?</button>
+        <button type="button" class="ai-quick-chip" data-ai-action="guide_ui">Guía de la app</button>
+      </div>
+
+      <div id="ai-messages" class="ai-messages" role="log" aria-live="polite"></div>
+
+      <form id="ai-form" class="ai-form" autocomplete="off">
+        <input id="ai-input" type="text" placeholder="Dicta o escribe: ej. 'peso 80 talla 175 edad 24 pct 15 pcse 18' o 'llévame a menú'…" aria-label="Mensaje para NutriIA" />
+        <button type="submit" class="btn btn-accent">Enviar</button>
+      </form>
+
+      <details class="ai-key-box">
+        <summary>Conexión IA opcional (Gemini API Key personal)</summary>
+        <p style="margin:6px 0 8px;color:var(--muted);line-height:1.38">Todo funciona 100% gratis y sin clave. Si quieres respuestas abiertas tipo chat con Gemini, guarda tu llave solo en tu teléfono (se envían solo datos anonimizados, sin nombre ni teléfono).</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <input id="ai-gemini-key" type="password" class="tb-input" style="flex:1 1 180px" placeholder="AIza…" autocomplete="off" />
+          <button type="button" id="ai-save-key" class="btn btn-sm btn-soft">Guardar</button>
+          <button type="button" id="ai-clear-key" class="btn btn-sm">Quitar</button>
+        </div>
+      </details>
+    </div>
+  </dialog>
+
   <datalist id="exercise-catalog-list"></datalist>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="./catalogs.js"></script>
   <script src="./engine.js"></script>
   <script src="./docx-export.js"></script>
+  <script src="./ai-assistant.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nutristudio-v2';
+const CACHE_NAME = 'nutriia-v3';
 const APP_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const APP_ASSETS = [
   './catalogs.js',
   './engine.js',
   './docx-export.js',
+  './ai-assistant.js',
   './app.js',
   './manifest.webmanifest',
   './icon-192.png',

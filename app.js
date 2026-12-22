@@ -1,5 +1,5 @@
 /* =========================================================================
-   NUTRISTUDIO APP — Persistence, State Rendering, Events & Service Worker
+   NUTRIIA APP — Persistence, State Rendering, AI Drawer & Service Worker
    ========================================================================= */
 
 let appState = normalizeState(null);
@@ -181,7 +181,7 @@ function syncBoundInputs(px) {
 /* ── TAB 1: INICIO ── */
 function renderHome() {
   const prof = appState.profile || defaultProfile();
-  document.getElementById('home-title').textContent = prof.consultorio || 'NutriStudio';
+  document.getElementById('home-title').textContent = prof.consultorio || 'NutriIA';
   document.getElementById('home-subtitle').textContent = [prof.nombre, prof.especialidad].filter(Boolean).join(' · ') || 'Tu suite personal de nutrición clínica, menús y entrenamiento';
 
   const totalPx = appState.patients.length;
@@ -276,15 +276,22 @@ function renderHome() {
 /* ── TAB 2: EXPEDIENTE STATIC & CHARTS ── */
 function renderHistoryTableAndCharts(px, c) {
   const metric = document.getElementById('evo-metric-select').value || 'peso';
-  const colorMap = { peso: '#4E7363', pctGrasa: '#9E6E46', cintura: '#4E6B80', mlg: '#5B6E4E' };
+  const colorMap = { peso: '#B35838', pctGrasa: '#946218', cintura: '#2D6477', mlg: '#4E6D2E' };
   const unitMap = { peso: ' kg', pctGrasa: '%', cintura: ' cm', mlg: ' kg' };
 
   document.getElementById('somato-svg-wrap').innerHTML = renderSomatocartaSvg(c.somato);
-  document.getElementById('somato-label').textContent = c.somato.ready ? c.somato.label : 'Incompleto';
+  document.getElementById('somato-label').textContent = c.somato.label || 'Sin medidas';
   document.getElementById('somato-scores').innerHTML = `
-    <div class="somato-score-box"><strong>${c.somato.ready ? c.somato.endo.toFixed(1) : '—'}</strong><span>Endomorfia</span></div>
-    <div class="somato-score-box"><strong>${c.somato.ready ? c.somato.meso.toFixed(1) : '—'}</strong><span>Mesomorfia</span></div>
-    <div class="somato-score-box"><strong>${c.somato.ready ? c.somato.ecto.toFixed(1) : '—'}</strong><span>Ectomorfia</span></div>`;
+    <div class="somato-score-box"><strong>${c.somato.endoReady ? c.somato.endo.toFixed(1) : '—'}</strong><span>Endomorfia</span></div>
+    <div class="somato-score-box"><strong>${c.somato.mesoReady ? c.somato.meso.toFixed(1) : '—'}</strong><span>Mesomorfia</span></div>
+    <div class="somato-score-box"><strong>${c.somato.ectoReady ? c.somato.ecto.toFixed(1) : '—'}</strong><span>Ectomorfia</span></div>`;
+  const sHelp = document.getElementById('somato-help');
+  if (sHelp) {
+    sHelp.innerHTML = `<strong>¿Qué es este triángulo?</strong> Es la <strong>Somatocarta Heath-Carter</strong> (ISAK / NutriMind) que ubica el cuerpo entre grasa relativa (<em>Endomorfia</em>), músculo-esquelético (<em>Mesomorfia</em>) y delgadez/linealidad (<em>Ectomorfia</em>).` +
+      (c.somato.ready
+        ? ` Biotipo actual: <strong>${esc(c.somato.label)}</strong>.`
+        : (c.somato.missing && c.somato.missing.length ? ` <br><strong>Falta para graficar el punto:</strong> ${esc(c.somato.missing.join(', '))}.` : ''));
+  }
 
   document.getElementById('evo-svg-wrap').innerHTML = renderEvolutionChartSvg(px.history, metric, unitMap[metric], colorMap[metric]);
 
@@ -440,8 +447,9 @@ function renderWorkoutSessions(px, c) {
         </td>
       </tr>`).join('');
 
+    const sesTheme = sIdx % 2 === 0 ? 'theme-teal' : 'theme-olive';
     return `
-      <div class="session-card">
+      <div class="session-card ${sesTheme}">
         <div class="session-header">
           <input class="session-day-input" type="text" data-ses-f="dia" data-ses-i="${sIdx}" value="${esc(ses.dia)}" placeholder="Lunes" aria-label="Día" />
           <input class="session-name-input" type="text" data-ses-f="nombre" data-ses-i="${sIdx}" value="${esc(ses.nombre)}" placeholder="Nombre de la sesión" aria-label="Nombre de sesión" />
@@ -654,8 +662,22 @@ function updateComputedOutputs(px) {
   document.getElementById('fx-icc').innerHTML = c.icc ? `<span class="fx-tag">fx</span><strong>${fmt(c.icc, 2)}</strong> · ${esc(c.iccCat)}` : '—';
   document.getElementById('fx-ice').innerHTML = c.ice ? `<span class="fx-tag">fx</span><strong>${fmt(c.ice, 2)}</strong> · ${esc(c.iceCat)}` : '—';
   document.getElementById('fx-complexion').innerHTML = c.rComp ? `<span class="fx-tag">fx</span>${fmt(c.rComp, 2)} (${esc(c.compCat)})` : '—';
-  document.getElementById('fx-sum-pliegues').innerHTML = c.sum8 > 0 ? `<span class="fx-tag">fx</span>Σ4C ${fmt(c.sum4Clin, 1)} · Σ4F ${fmt(c.sum4Faulk, 1)} · Σ6 ${fmt(c.sum6, 1)} · Σ8 ${fmt(c.sum8, 1)} mm` : '—';
-  document.getElementById('fx-composicion').innerHTML = c.fatPct > 0 ? `<span class="fx-tag">fx</span><strong>${fmt(c.fatPct, 1)}%</strong> · MG ${fmt(c.masaGrasa, 1)} · MLG ${fmt(c.masaLibreGrasa, 1)} kg` : 'Completa pliegues';
+  document.getElementById('fx-sum-pliegues').innerHTML = c.foldsCount > 0 ? `<span class="fx-tag">fx</span>${c.sum2 > 0 ? `Σ2 ${fmt(c.sum2, 1)} · ` : ''}Σ4C ${fmt(c.sum4Clin, 1)} · Σ4F ${fmt(c.sum4Faulk, 1)} · Σ6 ${fmt(c.sum6, 1)} · Σ8 ${fmt(c.sum8, 1)} mm` : '—';
+  if (c.fatPct > 0) {
+    const dcTxt = c.fatDc > 0 ? ` · Dc ${c.fatDc.toFixed(4)}` : '';
+    const mName = c.fatMethodUsed ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${esc(c.fatMethodUsed)}</div>` : '';
+    const noteBadge = c.fatNote ? `<div class="fat-note-badge">${esc(c.fatNote)}</div>` : '';
+    const massTxt = c.peso > 0 ? ` · MG ${fmt(c.masaGrasa, 1)} · MLG ${fmt(c.masaLibreGrasa, 1)} kg` : '';
+    document.getElementById('fx-composicion').innerHTML = `<span class="fx-tag">fx</span><strong>${fmt(c.fatPct, 1)}%</strong>${dcTxt}${massTxt}${mName}${noteBadge}`;
+  } else {
+    document.getElementById('fx-composicion').innerHTML = '<span style="color:var(--muted)">Captura al menos 2 pliegues (ej. PCT + PCSE)</span>';
+  }
+  const cmpEl = document.getElementById('fx-fat-compare');
+  if (cmpEl) {
+    cmpEl.innerHTML = (c.fatCompare && c.fatCompare.length)
+      ? `<div class="fat-compare-wrap">${c.fatCompare.map((m) => `<button type="button" class="fat-cmp-chip ${m.key === c.fatMethodKey ? 'active' : ''}" data-pick-fat="${esc(m.key)}">${esc(m.shortLabel)}: <strong>${fmt(m.pct, 1)}%</strong></button>`).join('')}</div>`
+      : '<span style="color:var(--muted);font-size:11.5px">Aparecerá al capturar ≥ 2 pliegues</span>';
+  }
 
   // Charts
   renderHistoryTableAndCharts(px, c);
@@ -796,6 +818,60 @@ function applySheetVisibility(animate = true) {
     el.classList.toggle('hidden-sheet', !show);
     if (show && animate) { el.classList.remove('panel-animate'); void el.offsetWidth; el.classList.add('panel-animate'); }
   });
+  const brandBtn = document.getElementById('btn-brand-home');
+  if (brandBtn) brandBtn.addEventListener('click', () => navigateToSheet('inicio'));
+
+  const aiDlg = document.getElementById('ai-dialog');
+  const openAi1 = document.getElementById('btn-open-ai');
+  const openAi2 = document.getElementById('btn-fab-ai');
+  if (openAi1) openAi1.addEventListener('click', openAiDialog);
+  if (openAi2) openAi2.addEventListener('click', openAiDialog);
+  const closeAi = document.getElementById('btn-close-ai-dialog');
+  if (closeAi && aiDlg) closeAi.addEventListener('click', () => aiDlg.close());
+  if (aiDlg) {
+    aiDlg.addEventListener('click', (e) => {
+      if (e.target === aiDlg) { aiDlg.close(); return; }
+      const g = e.target.closest('[data-ai-goto]');
+      if (g) { navigateToSheet(g.dataset.aiGoto, g.dataset.aiSec || ''); return; }
+      const act = e.target.closest('[data-ai-action]');
+      if (act) {
+        const key = act.dataset.aiAction;
+        if (key === 'open_export') { aiDlg.close(); openExportDialog(); return; }
+        const res = executeNutriIaQuickAction(key, currentPx(), appState);
+        applyAiResult(res);
+      }
+    });
+  }
+  const aiForm = document.getElementById('ai-form');
+  if (aiForm) {
+    aiForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('ai-input');
+      const txt = inp ? inp.value.trim() : '';
+      if (!txt) return;
+      inp.value = '';
+      appendAiMessage('user', txt);
+      const res = await handleNutriIaChat(txt, currentPx(), appState);
+      applyAiResult(res);
+    });
+  }
+  const saveKeyBtn = document.getElementById('ai-save-key');
+  if (saveKeyBtn) {
+    saveKeyBtn.addEventListener('click', () => {
+      const k = (document.getElementById('ai-gemini-key').value || '').trim();
+      try { if (k) localStorage.setItem(NUTRIIA_KEY_STORAGE, k); else localStorage.removeItem(NUTRIIA_KEY_STORAGE); } catch {}
+      showToast(k ? 'API Key guardada en este teléfono' : 'API Key eliminada');
+    });
+  }
+  const clearKeyBtn = document.getElementById('ai-clear-key');
+  if (clearKeyBtn) {
+    clearKeyBtn.addEventListener('click', () => {
+      const el = document.getElementById('ai-gemini-key'); if (el) el.value = '';
+      try { localStorage.removeItem(NUTRIIA_KEY_STORAGE); } catch {}
+      showToast('Modo local offline activo');
+    });
+  }
+
   document.querySelectorAll('.nav-item').forEach((tab) => {
     tab.setAttribute('aria-selected', String(tab.dataset.sheet === activeSheet));
   });
@@ -867,6 +943,96 @@ function openExportDialog(mode) {
   document.getElementById('export-dialog').showModal();
 }
 
+
+/* ── Asistente NutriIA UI Controller ── */
+let aiBooted = false;
+
+function formatAiText(raw) {
+  return esc(String(raw || ''))
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/_(.+?)_/g, '<em>$1</em>');
+}
+
+function navigateToSheet(sheet, secSelector) {
+  const aiDlg = document.getElementById('ai-dialog');
+  if (aiDlg && aiDlg.open) aiDlg.close();
+  activeSheet = sheet || 'inicio';
+  runTransition(() => {
+    applySheetVisibility(true);
+    if (secSelector) {
+      setTimeout(() => {
+        const target = document.querySelector(secSelector);
+        if (target) {
+          if (target.tagName === 'DETAILS') target.open = true;
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 90);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  });
+}
+
+function renderAiWorkflowStrip() {
+  const wrap = document.getElementById('ai-workflow-strip');
+  if (!wrap || typeof getNutriIaWorkflowStatus !== 'function') return;
+  const px = currentPx();
+  const c = computeAll(px);
+  const steps = getNutriIaWorkflowStatus(px, c);
+  wrap.innerHTML = steps.map((st) =>
+    `<button type="button" class="ai-step-pill ${st.ok ? 'done' : ''}" data-ai-goto="${esc(st.goto)}" data-ai-sec="${esc(st.sec || '')}">${st.ok ? '✓' : '○'} ${esc(st.label)}</button>`
+  ).join('');
+}
+
+function appendAiMessage(role, text, buttons = []) {
+  const box = document.getElementById('ai-messages');
+  if (!box) return;
+  const div = document.createElement('div');
+  div.className = `ai-msg ${role}`;
+  let html = formatAiText(text);
+  if (role === 'bot' && Array.isArray(buttons) && buttons.length) {
+    html += `<div class="ai-msg-actions">${buttons.map((b) => {
+      if (b.goto) return `<button type="button" class="btn btn-sm btn-soft" data-ai-goto="${esc(b.goto)}" data-ai-sec="${esc(b.sec || '')}">${esc(b.label)}</button>`;
+      if (b.action) return `<button type="button" class="btn btn-sm btn-accent" data-ai-action="${esc(b.action)}">${esc(b.label)}</button>`;
+      return '';
+    }).join('')}</div>`;
+  }
+  div.innerHTML = html;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function openAiDialog() {
+  const dlg = document.getElementById('ai-dialog');
+  if (!dlg) return;
+  renderAiWorkflowStrip();
+  if (!aiBooted) {
+    aiBooted = true;
+    const px = currentPx();
+    appendAiMessage(
+      'bot',
+      `¡Qué onda, bro! Soy **NutriIA**, tu copiloto clínico.\nEstoy viendo a **${(px && px.id && px.id.nombre) || 'tu paciente'}**. Puedes usar los botones rápidos de arriba o escribirme/dictarme datos directo:\n_"peso 80, talla 175, edad 24, hombre, pct 15, pcse 18"_`,
+      [{ label: 'Revisar expediente', action: 'audit' }, { label: '¿Qué es Somatocarta?', action: 'explain_somato' }]
+    );
+  }
+  const keyInput = document.getElementById('ai-gemini-key');
+  if (keyInput) {
+    try { keyInput.value = localStorage.getItem(NUTRIIA_KEY_STORAGE) || ''; } catch {}
+  }
+  if (!dlg.open) dlg.showModal();
+}
+
+function applyAiResult(res) {
+  if (!res) return;
+  if (res.updated) {
+    if (res.renderFull) renderEverything();
+    else updateComputedOutputs(currentPx());
+    persistNow();
+    renderAiWorkflowStrip();
+  }
+  appendAiMessage('bot', res.text, res.buttons || []);
+}
+
 /* ── Event Binding ── */
 function bindEvents() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushOnExit(); });
@@ -913,10 +1079,10 @@ function bindEvents() {
   });
 
   document.getElementById('btn-backup-share').addEventListener('click', async () => {
-    const fname = `respaldo_nutristudio_${todayISO()}.json`;
+    const fname = `respaldo_nutriia_${todayISO()}.json`;
     const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
     if (canShareFiles()) {
-      try { await navigator.share({ files: [new File([blob], fname, { type: 'application/json' })], title: 'Respaldo NutriStudio' }); showToast('Respaldo compartido'); return; }
+      try { await navigator.share({ files: [new File([blob], fname, { type: 'application/json' })], title: 'Respaldo NutriIA' }); showToast('Respaldo compartido'); return; }
       catch (err) { if (err && err.name === 'AbortError') return; }
     }
     triggerDownloadBlob(blob, fname); showToast('Respaldo JSON descargado');
@@ -1070,7 +1236,7 @@ function bindEvents() {
   const ws = document.getElementById('workspace');
   ws.addEventListener('input', (e) => {
     const t = e.target; const px = currentPx();
-    if (t.dataset.prof) { appState.profile[t.dataset.prof] = t.value; document.getElementById('home-title').textContent = appState.profile.consultorio || 'NutriStudio'; scheduleSave(); return; }
+    if (t.dataset.prof) { appState.profile[t.dataset.prof] = t.value; document.getElementById('home-title').textContent = appState.profile.consultorio || 'NutriIA'; scheduleSave(); return; }
     if (t.dataset.bind) { setPath(px, t.dataset.bind, t.value); if (t.dataset.bind === 'id.nombre' || t.dataset.bind === 'id.edad' || t.dataset.bind === 'id.objetivoTag') updatePatientPill(); }
     else if (t.dataset.signNote) px.signosNotas[t.dataset.signNote] = t.value;
     else if (t.dataset.bioF !== undefined) px.bio[Number(t.dataset.bioI)][t.dataset.bioF] = t.value;
@@ -1167,6 +1333,13 @@ function bindEvents() {
     }
     const histDel = e.target.closest('[data-hist-del]'); if (histDel) { px.history.splice(Number(histDel.dataset.histDel), 1); updateComputedOutputs(px); scheduleSave(); return; }
 
+    const pickFat = e.target.closest('[data-pick-fat]');
+    if (pickFat) {
+      px.antro.formulaGrasa = pickFat.dataset.pickFat;
+      const sel = document.querySelector('[data-bind="antro.formulaGrasa"]');
+      if (sel) sel.value = px.antro.formulaGrasa;
+      updateComputedOutputs(px); scheduleSave(); showToast(`Fórmula: ${pickFat.textContent.split(':')[0].trim()}`); return;
+    }
     const pickEq = e.target.closest('[data-pick-eq]'); if (pickEq) { px.req.ecuacion = pickEq.dataset.pickEq; document.getElementById('req-ecuacion').value = px.req.ecuacion; updateComputedOutputs(px); scheduleSave(); return; }
     const mPreset = e.target.closest('[data-macro-preset]'); if (mPreset) { const [hc, l, p] = mPreset.dataset.macroPreset.split(',').map(Number); px.req.pctHC = hc; px.req.pctL = l; px.req.pctP = p; syncBoundInputs(px); updateComputedOutputs(px); scheduleSave(); return; }
     if (e.target.closest('#btn-round-get')) { const c = computeAll(px); if (c.getCalc > 0) { px.req.metaKcal = Math.round(c.getCalc / 50) * 50; syncBoundInputs(px); updateComputedOutputs(px); scheduleSave(); showToast(`Meta: ${fmtInt(px.req.metaKcal)} kcal`); } return; }
