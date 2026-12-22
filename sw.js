@@ -1,7 +1,12 @@
-const CACHE_NAME = 'cuaderno-hcn-v1';
+const CACHE_NAME = 'nutristudio-v2';
 const APP_ASSETS = [
   './',
   './index.html',
+  './styles.css',
+  './catalogs.js',
+  './engine.js',
+  './docx-export.js',
+  './app.js',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -29,33 +34,16 @@ self.addEventListener('fetch', (event) => {
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
 
-  // Network-first for navigation / HTML so updates arrive smoothly, with instant offline fallback
-  if (event.request.mode === 'navigate' || event.request.destination === 'document') {
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
-    );
-    return;
-  }
-
-  // Cache-first for icons/manifest, refreshing in background
+  // Network-first for app shell & code so updates arrive seamlessly with instant offline fallback
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const netFetch = fetch(event.request)
-        .then((res) => {
-          if (res && res.ok) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || netFetch;
-    })
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request).then((r) => r || (event.request.mode === 'navigate' ? caches.match('./index.html') : undefined)))
   );
 });
