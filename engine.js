@@ -1171,27 +1171,27 @@ function renderSomatocartaSvg(somato) {
     const px = Math.max(24, Math.min(W - 24, mapX(somato.x)));
     const py = Math.max(22, Math.min(H - 22, mapY(somato.y)));
     pointSvg = `
-      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="12" fill="#7A4762" fill-opacity="0.22"/>
-      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="#7A4762" stroke="#FFFFFF" stroke-width="2"/>
-      <text x="${(px + (somato.x > 3 ? -10 : 12)).toFixed(1)}" y="${(py - 8).toFixed(1)}" font-size="11.5" font-weight="700" fill="#262523" text-anchor="${somato.x > 3 ? 'end' : 'start'}">${esc(somato.x.toFixed(1))}, ${esc(somato.y.toFixed(1))}</text>`;
+      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="12" fill="#276E48" fill-opacity="0.20"/>
+      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="#276E48" stroke="#FFFFFF" stroke-width="2"/>
+      <text x="${(px + (somato.x > 3 ? -10 : 12)).toFixed(1)}" y="${(py - 8).toFixed(1)}" font-size="11.5" font-weight="700" fill="#15191D" text-anchor="${somato.x > 3 ? 'end' : 'start'}">${esc(somato.x.toFixed(1))}, ${esc(somato.y.toFixed(1))}</text>`;
   } else {
-    pointSvg = `<text x="${cx}" y="${mapY(1.2)}" font-size="10.5" font-weight="600" fill="#7A4762" text-anchor="middle">Faltan diámetros/perímetros</text>
-      <text x="${cx}" y="${mapY(-0.8)}" font-size="10" fill="#6B655B" text-anchor="middle">para ubicar el punto en el triángulo</text>`;
+    pointSvg = `<text x="${cx}" y="${mapY(1.2)}" font-size="10.5" font-weight="600" fill="#276E48" text-anchor="middle">Faltan diámetros/perímetros</text>
+      <text x="${cx}" y="${mapY(-0.8)}" font-size="10" fill="#6C7580" text-anchor="middle">para ubicar el punto en el triángulo</text>`;
   }
 
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Somatocarta Heath-Carter">
     <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>
-    <path d="${path}" fill="#F3E5EC" fill-opacity="0.68" stroke="#C59AB0" stroke-width="1.8"/>
-    <line x1="${mapX(-8)}" y1="${cy}" x2="${mapX(8)}" y2="${cy}" stroke="#C9B9C1" stroke-dasharray="4 3" stroke-width="1.1"/>
-    <line x1="${cx}" y1="${mapY(-10)}" x2="${cx}" y2="${mapY(14)}" stroke="#C9B9C1" stroke-dasharray="4 3" stroke-width="1.1"/>
-    <text x="${mesoPt[0]}" y="${mesoPt[1] - 10}" font-size="11" font-weight="700" fill="#5E354B" text-anchor="middle">MESOMORFIA (músculo)</text>
-    <text x="${endoPt[0] + 2}" y="${endoPt[1] + 18}" font-size="10.5" font-weight="700" fill="#96651C" text-anchor="start">ENDOMORFIA (grasa)</text>
-    <text x="${ectoPt[0] - 2}" y="${ectoPt[1] + 18}" font-size="10.5" font-weight="700" fill="#316678" text-anchor="end">ECTOMORFIA (lineal)</text>
+    <path d="${path}" fill="#E5F4EA" fill-opacity="0.72" stroke="#8AC39D" stroke-width="1.8"/>
+    <line x1="${mapX(-8)}" y1="${cy}" x2="${mapX(8)}" y2="${cy}" stroke="#CFD8DF" stroke-dasharray="4 3" stroke-width="1.1"/>
+    <line x1="${cx}" y1="${mapY(-10)}" x2="${cx}" y2="${mapY(14)}" stroke="#CFD8DF" stroke-dasharray="4 3" stroke-width="1.1"/>
+    <text x="${mesoPt[0]}" y="${mesoPt[1] - 10}" font-size="10.5" font-weight="700" fill="#1E5738" text-anchor="middle">MESOMORFIA (músculo)</text>
+    <text x="${endoPt[0] + 2}" y="${endoPt[1] + 18}" font-size="10" font-weight="700" fill="#8C5811" text-anchor="start">ENDOMORFIA (grasa)</text>
+    <text x="${ectoPt[0] - 2}" y="${ectoPt[1] + 18}" font-size="10" font-weight="700" fill="#1D498A" text-anchor="end">ECTOMORFIA (lineal)</text>
     ${pointSvg}
   </svg>`;
 }
 
-function renderEvolutionChartSvg(history, metricKey, unit, color = '#4E7363') {
+function renderEvolutionChartSvg(history, metricKey, unit, color = '#276E48') {
   const rows = (history || [])
     .map((h) => ({ fecha: h.fecha || '', val: parseNum(h[metricKey]) }))
     .filter((r) => r.val > 0)
@@ -1200,7 +1200,7 @@ function renderEvolutionChartSvg(history, metricKey, unit, color = '#4E7363') {
   const W = 380, H = 190, padL = 42, padR = 20, padT = 22, padB = 34;
   if (!rows.length) {
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sin datos de evolución">
-      <text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="12" fill="#75726C">Guarda al menos 2 mediciones para ver la curva</text>
+      <text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="12" fill="#6C7580">Guarda al menos 2 mediciones para ver la curva</text>
     </svg>`;
   }
   const vals = rows.map((r) => r.val);
@@ -1221,8 +1221,8 @@ function renderEvolutionChartSvg(history, metricKey, unit, color = '#4E7363') {
   const gridLines = [0, 0.5, 1].map((t) => {
     const v = maxV - t * (maxV - minV);
     const y = padT + t * plotH;
-    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#D5CEBF" stroke-width="1.2"/>
-            <text x="${padL - 6}" y="${(y + 4).toFixed(1)}" font-size="10.5" fill="#635D53" text-anchor="end">${v.toFixed(1)}</text>`;
+    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#E6EAEE" stroke-width="1.2"/>
+            <text x="${padL - 6}" y="${(y + 4).toFixed(1)}" font-size="10.5" fill="#5E6771" text-anchor="end">${v.toFixed(1)}</text>`;
   }).join('');
 
   const dots = rows.map((r, i) => {
@@ -1230,8 +1230,8 @@ function renderEvolutionChartSvg(history, metricKey, unit, color = '#4E7363') {
     const shortDate = r.fecha ? r.fecha.slice(5) : `#${i + 1}`;
     return `
       <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${color}" stroke="#FFFFFF" stroke-width="2"/>
-      <text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" font-size="10.5" font-weight="600" fill="#262523" text-anchor="middle">${r.val.toFixed(1)}${unit}</text>
-      <text x="${x.toFixed(1)}" y="${H - 12}" font-size="10" fill="#75726C" text-anchor="middle">${esc(shortDate)}</text>`;
+      <text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" font-size="10.5" font-weight="600" fill="#15191D" text-anchor="middle">${r.val.toFixed(1)}${unit}</text>
+      <text x="${x.toFixed(1)}" y="${H - 12}" font-size="10" fill="#6C7580" text-anchor="middle">${esc(shortDate)}</text>`;
   }).join('');
 
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfica de evolución">

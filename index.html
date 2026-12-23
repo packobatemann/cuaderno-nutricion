@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#F1ECE1" />
+  <meta name="theme-color" content="#F3F5F6" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="NutriIA" />
-  <title>NutriIA — Expediente, Menús SMAE &amp; Entrenamiento</title>
+  <title>NutriIA — Plataforma Clínica de Nutrición, SMAE &amp; Entrenamiento</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
@@ -16,859 +16,1188 @@
 </head>
 <body>
 
-  <!-- ===================================================================
-       TOP APP HEADER & 6-TAB NAVIGATION
-       =================================================================== -->
-  <header class="app-header">
-    <div class="app-header-inner">
-      <button type="button" id="btn-brand-home" class="brand-lockup" aria-label="NutriIA — ir a Inicio" title="NutriIA">
-        <span class="brand-leaf" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
-        </span>
-        <span class="brand-wordmark">Nutri<span class="brand-ia">IA</span></span>
-      </button>
-
-      <button type="button" id="btn-open-patients" class="px-pill-btn" aria-label="Abrir lista de pacientes">
-        <span id="save-dot" class="save-dot" aria-hidden="true"></span>
-        <span class="px-pill-text">
-          <span id="pill-px-name" class="px-pill-name">Cargando…</span>
-          <span id="pill-px-sub" class="px-pill-sub">Guardado local automático</span>
-        </span>
-        <span id="px-count" class="px-count-chip">1</span>
-      </button>
-
-      <div class="header-actions">
-        <button type="button" id="btn-install-app" class="btn btn-soft btn-sm" style="display:none">Instalar</button>
-        <button type="button" id="btn-open-ai" class="btn btn-ai" aria-label="Abrir asistente NutriIA" title="Asistente NutriIA">
-          <span aria-hidden="true">✦</span><span class="ai-lbl-desktop"> IA</span>
-        </button>
-        <button type="button" id="btn-new-px" class="btn btn-accent" aria-label="Nuevo paciente">
-          <span>+</span><span class="btn-text-desktop"> Nuevo</span>
-        </button>
-        <button type="button" id="btn-open-export" class="btn btn-icon-label" aria-label="Exportar y compartir">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
-          </svg>
-          <span class="btn-text-desktop">Exportar</span>
-        </button>
-      </div>
-    </div>
-
-    <nav class="app-nav" aria-label="Navegación principal de NutriIA">
-      <div role="tablist" class="nav-track">
-        <button type="button" role="tab" id="tab-inicio" data-sheet="inicio" aria-selected="true" class="nav-item">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
-          <span>Inicio</span>
-        </button>
-        <button type="button" role="tab" id="tab-hcn" data-sheet="hcn" aria-selected="false" class="nav-item">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
-          <span>Expediente</span>
-        </button>
-        <button type="button" role="tab" id="tab-r24" data-sheet="r24" aria-selected="false" class="nav-item">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 9v12"/></svg>
-          <span>Cálculo</span>
-        </button>
-        <button type="button" role="tab" id="tab-menu" data-sheet="menu" aria-selected="false" class="nav-item">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          <span>Menú</span>
-        </button>
-        <button type="button" role="tab" id="tab-entreno" data-sheet="entreno" aria-selected="false" class="nav-item">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
-          <span>Entreno</span>
-        </button>
-        <button type="button" role="tab" id="tab-soap" data-sheet="soap" aria-selected="false" class="nav-item">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
-          <span>SOAP</span>
-        </button>
-      </div>
-    </nav>
-  </header>
-
-  <main id="workspace" class="workspace">
+  <div class="app-shell">
 
     <!-- ═════════════════════════════════════════════════════════════════
-         TAB 1: INICIO (Consultorio, Pacientes y Agenda)
+         LEFT CLINICAL SIDEBAR (Desktop ≥960px) / DOCKED BOTTOM NAV (Mobile)
          ═════════════════════════════════════════════════════════════════ -->
-    <section id="sheet-inicio" class="sheet-section panel-animate" role="tabpanel" aria-labelledby="tab-inicio">
-      <div class="sheet-hero">
-        <div>
-          <h1 class="sheet-title" id="home-title">NutriIA</h1>
-          <div class="sheet-sub" id="home-subtitle">Tu suite personal de nutrición clínica, menús y entrenamiento</div>
+    <aside class="app-sidebar" aria-label="Paciente activo y navegación">
+      <div class="sidebar-patient-zone">
+        <div class="sidebar-top-row">
+          <button type="button" id="btn-brand-home" class="brand-lockup" aria-label="NutriIA — ir a Inicio" title="NutriIA">
+            <span class="brand-leaf" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+            </span>
+            <span class="brand-wordmark">Nutri<span class="brand-ia">IA</span></span>
+          </button>
+          <span id="sidebar-folio" class="folio-chip" title="Folio del expediente">HCN</span>
         </div>
-        <button type="button" id="btn-home-new" class="btn btn-accent">+ Nuevo paciente</button>
-      </div>
 
-      <div class="stats-row" id="home-stats"></div>
+        <button type="button" id="btn-open-patients" class="sidebar-patient-card" aria-label="Cambiar o gestionar pacientes">
+          <span id="sidebar-px-avatar" class="patient-avatar" aria-hidden="true">PX</span>
+          <span class="sidebar-patient-meta">
+            <span class="sidebar-patient-name-row">
+              <span id="save-dot" class="save-dot" aria-hidden="true"></span>
+              <span id="pill-px-name" class="px-pill-name">Cargando…</span>
+            </span>
+            <span id="pill-px-sub" class="px-pill-sub">Guardado local activo</span>
+          </span>
+          <span id="px-count" class="px-count-chip">1</span>
+        </button>
 
-      <!-- Mi Consultorio Profile -->
-      <details class="app-card theme-sage">
-        <summary>
-          <div class="card-title-group">
-            <h2 class="card-title">Mi perfil / Consultorio</h2>
-            <span class="card-hint">Se imprime automáticamente en el encabezado de tus Word (.docx) y WhatsApp</span>
-          </div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="kv-grid top-clean">
-            <div class="kv-cell span-2">
-              <label class="kv-label" for="prof-cons">Nombre del consultorio / marca</label>
-              <input id="prof-cons" data-prof="consultorio" class="cell-input" type="text" placeholder="Ej. Consulta Nutricional · Tu nombre" />
-            </div>
-            <div class="kv-cell span-2">
-              <label class="kv-label" for="prof-nom">Tu nombre (L.N. / Estudiante)</label>
-              <input id="prof-nom" data-prof="nombre" class="cell-input" type="text" placeholder="Ej. L.N. Francisco" />
-            </div>
-            <div class="kv-cell span-2">
-              <label class="kv-label" for="prof-esp">Especialidad / Universidad</label>
-              <input id="prof-esp" data-prof="especialidad" class="cell-input" type="text" placeholder="Nutrición Clínica y Deportiva" />
-            </div>
-            <div class="kv-cell">
-              <label class="kv-label" for="prof-ced">Cédula / Matrícula</label>
-              <input id="prof-ced" data-prof="cedula" class="cell-input" type="text" placeholder="Opcional" />
-            </div>
-            <div class="kv-cell">
-              <label class="kv-label" for="prof-con">Contacto / Instagram / Tel</label>
-              <input id="prof-con" data-prof="contacto" class="cell-input" type="text" placeholder="@tu_usuario" />
-            </div>
-          </div>
-        </div>
-      </details>
-
-      <!-- Patient Directory Cards -->
-      <div class="app-card theme-terracotta">
-        <div class="card-action-bar">
-          <strong style="font-size:14.5px;color:var(--ink)">Pacientes</strong>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-            <input id="home-px-search" type="search" placeholder="Buscar paciente…" class="tb-input" style="min-width:170px" />
-            <select id="home-px-filter" class="tb-select" aria-label="Filtrar por objetivo">
-              <option value="">Todos los objetivos</option>
-            </select>
-          </div>
-        </div>
-        <div class="card-body">
-          <div class="px-cards-grid" id="home-px-grid"></div>
+        <div class="sidebar-facts">
+          <button type="button" class="side-fact" data-side-goto="hcn" data-side-sec="#sec-ficha">
+            <span class="side-fact-text">
+              <span class="side-fact-label">Objetivo clínico</span>
+              <span class="side-fact-val" id="side-fact-goal">—</span>
+            </span>
+            <span class="side-fact-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button type="button" class="side-fact" data-side-goto="hcn" data-side-sec="#sec-antro">
+            <span class="side-fact-text">
+              <span class="side-fact-label">Composición corporal</span>
+              <span class="side-fact-val" id="side-fact-body">Capturar medidas</span>
+            </span>
+            <span class="side-fact-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button type="button" class="side-fact" data-side-goto="r24">
+            <span class="side-fact-text">
+              <span class="side-fact-label">Meta energética</span>
+              <span class="side-fact-val" id="side-fact-kcal">Calcular GET</span>
+            </span>
+            <span class="side-fact-arrow" aria-hidden="true">↗</span>
+          </button>
         </div>
       </div>
 
-      <!-- Agenda de Citas -->
-      <details class="app-card theme-honey" open>
-        <summary>
-          <div class="card-title-group">
-            <h2 class="card-title">Agenda de consultas</h2>
-            <span class="card-hint">Programa citas y manda recordatorio rápido por WhatsApp</span>
+      <div class="sidebar-nav-zone">
+        <nav class="app-nav" aria-label="Navegación principal de NutriIA">
+          <div role="tablist" class="nav-track">
+            <button type="button" role="tab" id="tab-inicio" data-sheet="inicio" aria-selected="true" class="nav-item">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+              <span>Inicio</span>
+            </button>
+            <button type="button" role="tab" id="tab-hcn" data-sheet="hcn" aria-selected="false" class="nav-item">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+              <span>Expediente</span>
+            </button>
+            <button type="button" role="tab" id="tab-r24" data-sheet="r24" aria-selected="false" class="nav-item">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h8M8 14h2M14 14h2M8 18h2M14 18h2"/></svg>
+              <span>Cálculo</span>
+            </button>
+            <button type="button" role="tab" id="tab-menu" data-sheet="menu" aria-selected="false" class="nav-item">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span>Menú</span>
+            </button>
+            <button type="button" role="tab" id="tab-entreno" data-sheet="entreno" aria-selected="false" class="nav-item">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
+              <span>Entreno</span>
+            </button>
+            <button type="button" role="tab" id="tab-soap" data-sheet="soap" aria-selected="false" class="nav-item">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+              <span>SOAP</span>
+            </button>
           </div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <form id="agenda-form" class="adder-row" autocomplete="off" style="border-top:none;border-bottom:1.25px solid var(--c-border)">
-            <div class="adder-field">
-              <label for="ag-px">Paciente</label>
-              <input id="ag-px" type="text" placeholder="Nombre" required />
-            </div>
-            <div class="adder-field">
-              <label for="ag-fecha">Fecha</label>
-              <input id="ag-fecha" type="date" required />
-            </div>
-            <div class="adder-field">
-              <label for="ag-hora">Hora</label>
-              <input id="ag-hora" type="time" value="10:00" />
-            </div>
-            <div class="adder-field">
-              <label for="ag-tipo">Tipo</label>
-              <select id="ag-tipo">
-                <option value="Primera vez">Primera vez</option>
-                <option value="Seguimiento" selected>Seguimiento</option>
-                <option value="Control medidas">Control medidas</option>
-                <option value="Ajuste entreno">Ajuste entreno</option>
-              </select>
-            </div>
-            <div class="adder-submit">
-              <button type="submit" class="btn btn-accent" style="width:100%;border-radius:8px;min-height:36px">+ Agendar</button>
-            </div>
-          </form>
-          <div class="sheet-scroll">
-            <table class="grid-table">
-              <thead>
-                <tr>
-                  <th>Fecha / Hora</th>
-                  <th>Paciente</th>
-                  <th>Tipo</th>
-                  <th>Estado</th>
-                  <th class="center">Acciones</th>
-                </tr>
-              </thead>
-              <tbody id="agenda-body"></tbody>
-            </table>
-          </div>
-        </div>
-      </details>
-    </section>
+        </nav>
+      </div>
+    </aside>
 
     <!-- ═════════════════════════════════════════════════════════════════
-         TAB 2: EXPEDIENTE (HCN + SOMATOCARTA + EVOLUCIÓN)
+         MAIN COLUMN (Top Utility Bar + Clean Workspace)
          ═════════════════════════════════════════════════════════════════ -->
-    <section id="sheet-hcn" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-hcn">
-      <div class="sheet-hero">
-        <div>
-          <h1 class="sheet-title">Expediente clínico</h1>
-          <div class="sheet-sub" id="hcn-subtitle">Historia clínica, antropometría ISAK, somatocarta y evolución</div>
+    <div class="app-main">
+      <header class="topbar">
+        <!-- Mobile Patient Switcher & Brand -->
+        <div class="topbar-mobile-left">
+          <button type="button" data-brand-home class="brand-lockup" aria-label="NutriIA — ir a Inicio">
+            <span class="brand-leaf" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+            </span>
+            <span class="brand-wordmark">Nutri<span class="brand-ia">IA</span></span>
+          </button>
+          <button type="button" id="btn-open-patients-mobile" class="px-pill-btn" aria-label="Abrir lista de pacientes">
+            <span id="mobile-save-dot" class="save-dot" aria-hidden="true"></span>
+            <span class="px-pill-text">
+              <span id="mobile-px-name" class="px-pill-name">Paciente</span>
+            </span>
+            <span id="mobile-px-count" class="px-count-chip">1</span>
+          </button>
         </div>
-        <div class="hero-kpi" id="hcn-quick-summary"></div>
-      </div>
 
-      <div class="jump-strip">
-        <a class="jump-chip theme-sage" href="#sec-ficha">Ficha</a>
-        <a class="jump-chip theme-terracotta" href="#sec-ant">Antecedentes</a>
-        <a class="jump-chip theme-olive" href="#sec-clinicos">Clínicos</a>
-        <a class="jump-chip theme-teal" href="#sec-bio">Bioquímicos</a>
-        <a class="jump-chip theme-honey" href="#sec-antro">Antropometría y Grasa</a>
-        <a class="jump-chip theme-plum" href="#sec-evolucion">Somatocarta y Evolución</a>
-        <a class="jump-chip theme-sage" href="#sec-dieta">Dieta</a>
-      </div>
+        <!-- Desktop Global Quick Search -->
+        <search class="topbar-search-wrap">
+          <div class="topbar-search-box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="topbar-px-search" type="search" placeholder="Buscar paciente por nombre, folio o diagnóstico…" aria-label="Buscar paciente" />
+          </div>
+        </search>
 
-      <!-- 2.1 Ficha -->
-      <details id="sec-ficha" class="app-card theme-sage" open>
-        <summary>
-          <div class="card-title-group">
-            <h2 class="card-title">1. Ficha de identificación</h2>
-            <span class="card-hint">Datos generales, objetivo y teléfono (WhatsApp)</span>
-          </div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="kv-grid top-clean">
-            <div class="kv-cell span-2">
-              <label class="kv-label" for="id-nombre">Nombre completo</label>
-              <input id="id-nombre" data-bind="id.nombre" class="cell-input" type="text" placeholder="Nombre y apellidos" />
-            </div>
-            <div class="kv-cell">
-              <label class="kv-label" for="id-fecha">Fecha</label>
-              <input id="id-fecha" data-bind="id.fecha" class="cell-input" type="date" />
-            </div>
-            <div class="kv-cell">
-              <label class="kv-label" for="id-folio">Folio</label>
-              <input id="id-folio" data-bind="id.folio" class="cell-input" type="text" placeholder="HCN-001" />
-            </div>
-            <div class="kv-cell">
-              <label class="kv-label" for="id-edad">Edad (años)</label>
-              <input id="id-edad" data-bind="id.edad" class="cell-input num" type="text" inputmode="decimal" />
-            </div>
-            <div class="kv-cell">
-              <label class="kv-label" for="id-sexo">Sexo biológico</label>
-              <select id="id-sexo" data-bind="id.sexo" class="cell-select">
-                <option value="F">Femenino</option>
-                <option value="M">Masculino</option>
-              </select>
-            </div>
-            <div class="kv-cell">
-              <label class="kv-label" for="id-objtag">Objetivo</label>
-              <select id="id-objtag" data-bind="id.objetivoTag" class="cell-select">
-                <option value="Recomposición">Recomposición</option>
-                <option value="Pérdida de grasa">Pérdida de grasa</option>
-                <option value="Hipertrofia">Hipertrofia</option>
-                <option value="Salud / Clínico">Salud / Clínico</option>
-                <option value="Rendimiento">Rendimiento</option>
-              </select>
-            </div>
-            <div class="kv-cell">
-              <label class="kv-label" for="id-tel">WhatsApp / Teléfono</label>
-              <input id="id-tel" data-bind="id.telefono" class="cell-input" type="tel" placeholder="52 1..." />
-            </div>
-            <div class="kv-cell">
-              <label class="kv-label" for="id-edoCivil">Estado civil</label>
-              <input id="id-edoCivil" data-bind="id.edoCivil" class="cell-input" type="text" />
-            </div>
-            <div class="kv-cell">
-              <label class="kv-label" for="id-escolaridad">Escolaridad</label>
-              <input id="id-escolaridad" data-bind="id.escolaridad" class="cell-input" type="text" />
-            </div>
-            <div class="kv-cell span-2">
-              <label class="kv-label" for="id-ocupacion">Ocupación</label>
-              <input id="id-ocupacion" data-bind="id.ocupacion" class="cell-input" type="text" />
-            </div>
-            <div class="kv-cell span-4">
-              <label class="kv-label" for="id-motivo">Motivo de consulta</label>
-              <input id="id-motivo" data-bind="id.motivo" class="cell-input" type="text" />
-            </div>
-          </div>
+        <!-- Actions -->
+        <div class="header-actions">
+          <button type="button" id="btn-install-app" class="btn btn-soft btn-sm" style="display:none">Instalar</button>
+          <button type="button" id="btn-open-ai" class="btn btn-ai" aria-label="Abrir asistente NutriIA" title="Copiloto NutriIA">
+            <span aria-hidden="true">✦</span><span class="ai-lbl-desktop">Copiloto IA</span>
+          </button>
+          <button type="button" id="btn-new-px" class="btn btn-accent" aria-label="Nuevo paciente">
+            <span>+</span><span class="btn-new-desktop">Nuevo</span>
+          </button>
+          <button type="button" id="btn-open-export" class="btn btn-icon-label" aria-label="Exportar y compartir">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+            </svg>
+            <span class="btn-text-desktop">Exportar</span>
+          </button>
         </div>
-      </details>
+      </header>
 
-      <!-- 2.2 Antecedentes -->
-      <details id="sec-ant" class="app-card theme-terracotta" open>
-        <summary>
-          <div class="card-title-group">
-            <h2 class="card-title">2. Antecedentes</h2>
-            <span class="card-hint">Heredofamiliares, estilo de vida, diagnósticos y fármacos</span>
-          </div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="sheet-scroll">
-            <table class="grid-table">
-              <tbody>
-                <tr><td class="cell-lbl" style="width:27%">Heredofamiliares</td><td><textarea data-bind="ant.ahf" class="cell-textarea" placeholder="Enfermedad y parentesco"></textarea></td></tr>
-                <tr><td class="cell-lbl">Toxicomanías</td><td><textarea data-bind="ant.toxicomanias" class="cell-textarea" style="min-height:40px"></textarea></td></tr>
-                <tr><td class="cell-lbl">Actividad física</td><td><textarea data-bind="ant.actividadFisica" class="cell-textarea" style="min-height:40px"></textarea></td></tr>
-                <tr><td class="cell-lbl">Trabajo y sueño</td><td><textarea data-bind="ant.suenoTrabajo" class="cell-textarea" style="min-height:40px"></textarea></td></tr>
-                <tr><td class="cell-lbl" style="white-space:normal">Padecimientos y síntomas</td><td><textarea data-bind="ant.padecimientos" class="cell-textarea" style="min-height:40px"></textarea></td></tr>
-                <tr><td class="cell-lbl" style="white-space:normal">Diagnóstico médico actual</td><td><textarea data-bind="ant.dxMedico" class="cell-textarea" style="min-height:40px"></textarea></td></tr>
-                <tr><td class="cell-lbl" style="white-space:normal">Tratamiento farmacológico</td><td><textarea data-bind="ant.farmacos" class="cell-textarea" style="min-height:40px"></textarea></td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </details>
+      <main id="workspace" class="workspace">
 
-      <!-- 2.3 Clínicos -->
-      <details id="sec-clinicos" class="app-card theme-olive" open>
-        <summary>
-          <div class="card-title-group">
-            <h2 class="card-title">3. Indicadores físicos y vitales</h2>
-            <span class="card-hint">Exploración por región</span>
-          </div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="sheet-scroll">
-            <table class="grid-table">
-              <thead><tr><th style="width:140px">Región</th><th>Signos clínicos</th><th style="width:180px">Notas</th></tr></thead>
-              <tbody id="clinical-signs-body"></tbody>
-            </table>
-          </div>
-          <div class="kv-grid">
-            <div class="kv-cell"><label class="kv-label" for="vit-fc">FC (lpm)</label><input id="vit-fc" data-bind="vitales.fc" class="cell-input" type="text" /></div>
-            <div class="kv-cell"><label class="kv-label" for="vit-fr">FR (rpm)</label><input id="vit-fr" data-bind="vitales.fr" class="cell-input" type="text" /></div>
-            <div class="kv-cell"><label class="kv-label" for="vit-ta">T/A (mmHg)</label><input id="vit-ta" data-bind="vitales.ta" class="cell-input" type="text" /></div>
-            <div class="kv-cell"><label class="kv-label" for="vit-temp">Temperatura (°C)</label><input id="vit-temp" data-bind="vitales.temp" class="cell-input" type="text" /></div>
-          </div>
-        </div>
-      </details>
-
-      <!-- 2.4 Bioquímicos -->
-      <details id="sec-bio" class="app-card theme-teal" open>
-        <summary>
-          <div class="card-title-group">
-            <h2 class="card-title">4. Indicadores bioquímicos</h2>
-            <span class="card-hint">Laboratorios y valores de referencia</span>
-          </div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="card-action-bar">
-            <span style="color:var(--muted)">Paraclínicos del paciente</span>
-            <button type="button" id="btn-add-bio" class="btn btn-sm">+ Agregar</button>
-          </div>
-          <div class="sheet-scroll">
-            <table class="grid-table">
-              <thead><tr><th style="width:28%">Paraclínico</th><th style="width:18%" class="num">Valor</th><th style="width:22%">Referencia</th><th>Interpretación</th><th style="width:44px" class="center">×</th></tr></thead>
-              <tbody id="bio-body"></tbody>
-            </table>
-          </div>
-        </div>
-      </details>
-
-      <!-- 2.5 Antropometría completa (incluye diámetros ISAK) -->
-      <details id="sec-antro" class="app-card theme-honey" open>
-        <summary>
-          <div class="card-title-group">
-            <h2 class="card-title">5. Antropometría y pliegues ISAK</h2>
-            <span class="card-hint">Circunferencias, diámetros óseos y sumatorias automáticas</span>
-          </div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body">
-          <div class="antro-grid">
-            <div class="sheet-scroll bordered">
-              <table class="grid-table">
-                <thead>
-                  <tr><th>Medida / Diámetro</th><th style="width:74px" class="num">Valor</th><th>Pliegue (mm)</th><th style="width:74px" class="num">Valor</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td class="cell-lbl">Peso actual (kg)</td><td><input data-bind="antro.pesoActual" class="cell-input num" type="text" inputmode="decimal" /></td><td class="cell-lbl">PCB — Bicipital</td><td><input data-bind="antro.pcb" class="cell-input num" type="text" inputmode="decimal" /></td></tr>
-                  <tr><td class="cell-lbl">Peso habitual (kg)</td><td><input data-bind="antro.pesoHabitual" class="cell-input num" type="text" inputmode="decimal" /></td><td class="cell-lbl">PCT — Tricipital</td><td><input data-bind="antro.pct" class="cell-input num" type="text" inputmode="decimal" /></td></tr>
-                  <tr><td class="cell-lbl">Talla (cm)</td><td><input data-bind="antro.talla" class="cell-input num" type="text" inputmode="decimal" /></td><td class="cell-lbl">PCSE — Subescap.</td><td><input data-bind="antro.pcse" class="cell-input num" type="text" inputmode="decimal" /></td></tr>
-                  <tr><td class="cell-lbl">C. Brazo rel. (cm)</td><td><input data-bind="antro.cBrazo" class="cell-input num" type="text" inputmode="decimal" /></td><td class="cell-lbl">PCSI — Suprailiaco</td><td><input data-bind="antro.pcsi" class="cell-input num" type="text" inputmode="decimal" /></td></tr>
-                  <tr><td class="cell-lbl">C. Brazo contr. (cm)</td><td><input data-bind="antro.cBrazoContraido" class="cell-input num" type="text" inputmode="decimal" /></td><td class="cell-lbl">Supraespinal</td><td><input data-bind="antro.supraespinal" class="cell-input num" type="text" inputmode="decimal" /></td></tr>
-                  <tr><td class="cell-lbl">C. Cintura (cm)</td><td><input data-bind="antro.cCintura" class="cell-input num" type="text" inputmode="decimal" /></td><td class="cell-lbl">Abdominal</td><td><input data-bind="antro.abdominal" class="cell-input num" type="text" inputmode="decimal" /></td></tr>
-                  <tr><td class="cell-lbl">C. Cadera (cm)</td><td><input data-bind="antro.cCadera" class="cell-input num" type="text" inputmode="decimal" /></td><td class="cell-lbl">Muslo anterior</td><td><input data-bind="antro.muslo" class="cell-input num" type="text" inputmode="decimal" /></td></tr>
-                  <tr><td class="cell-lbl">C. Muñeca (cm)</td><td><input data-bind="antro.cMuneca" class="cell-input num" type="text" inputmode="decimal" /></td><td class="cell-lbl">Pantorrilla medial</td><td><input data-bind="antro.pantorrillaPl" class="cell-input num" type="text" inputmode="decimal" /></td></tr>
-                  <tr><td class="cell-lbl">C. Pantorrilla (cm)</td><td><input data-bind="antro.cPantorrilla" class="cell-input num" type="text" inputmode="decimal" /></td><td class="cell-lbl">D. Húmero (cm)</td><td><input data-bind="antro.dHumero" class="cell-input num" type="text" inputmode="decimal" /></td></tr>
-                  <tr><td class="cell-lbl" colspan="2" style="color:var(--muted);font-weight:400;font-size:11.5px">Diámetros óseos para Somatocarta Heath-Carter →</td><td class="cell-lbl">D. Fémur (cm)</td><td><input data-bind="antro.dFemur" class="cell-input num" type="text" inputmode="decimal" /></td></tr>
-                </tbody>
-              </table>
+        <!-- ═════════════════════════════════════════════════════════════
+             TAB 1: INICIO (Panel, Pacientes y Agenda)
+             ═════════════════════════════════════════════════════════════ -->
+        <section id="sheet-inicio" class="sheet-section panel-animate" role="tabpanel" aria-labelledby="tab-inicio">
+          <div class="sheet-hero">
+            <div>
+              <h1 class="sheet-title" id="home-title">NutriIA</h1>
+              <div class="sheet-sub" id="home-subtitle">Plataforma clínica de nutrición, evaluación antropométrica y entrenamiento</div>
             </div>
-
-            <div class="sheet-scroll bordered">
-              <table class="grid-table">
-                <thead><tr><th colspan="2">Índices automáticos (<span style="font-style:italic">fx</span>)</th></tr></thead>
-                <tbody>
-                  <tr><td class="cell-lbl">IMC (kg/m²)</td><td class="cell-fx wrap" id="fx-imc">—</td></tr>
-                  <tr><td class="cell-lbl">% Peso habitual</td><td class="cell-fx" id="fx-pct-ph">—</td></tr>
-                  <tr><td class="cell-lbl">Peso ideal / ajustado</td><td class="cell-fx wrap" id="fx-pi-pa">—</td></tr>
-                  <tr><td class="cell-lbl">ICC (Cintura / Cadera)</td><td class="cell-fx wrap" id="fx-icc">—</td></tr>
-                  <tr><td class="cell-lbl">ICE (Cintura / Talla)</td><td class="cell-fx wrap" id="fx-ice">—</td></tr>
-                  <tr><td class="cell-lbl">Complexión</td><td class="cell-fx wrap" id="fx-complexion">—</td></tr>
-                  <tr><td class="cell-lbl">Sumatoria pliegues</td><td class="cell-fx wrap" id="fx-sum-pliegues">—</td></tr>
-                  <tr>
-                    <td class="cell-lbl">Fórmula % grasa</td>
-                    <td>
-                      <select data-bind="antro.formulaGrasa" class="cell-select" aria-label="Fórmula de grasa">
-                        <option value="durnin">4 pliegues — Durnin &amp; Womersley + Siri</option>
-                        <option value="slaughter2">2 pliegues — Slaughter (PCT + PCSE / Pant.)</option>
-                        <option value="siri2">2 pliegues + Siri — Densidad (Sloan / Durnin 2p)</option>
-                        <option value="petroski">4 pliegues — Petroski + Siri</option>
-                        <option value="faulkner">4 pliegues — Faulkner</option>
-                        <option value="yuhasz">6 pliegues — Yuhasz / Carter (ISAK)</option>
-                        <option value="manual">Manual (% directo / BIA)</option>
-                      </select>
-                    </td>
-                  </tr>
-                  <tr id="row-grasa-manual" style="display:none"><td class="cell-lbl">% Grasa manual</td><td><input data-bind="antro.grasaManual" class="cell-input num" type="text" inputmode="decimal" /></td></tr>
-                  <tr><td class="cell-lbl">% Grasa / MG / MLG</td><td class="cell-fx wrap" id="fx-composicion">—</td></tr>
-                  <tr><td class="cell-lbl">Comparar métodos</td><td class="cell-fx wrap" id="fx-fat-compare">—</td></tr>
-                </tbody>
-              </table>
-            </div>
+            <button type="button" id="btn-home-new" class="btn btn-accent">+ Nuevo paciente</button>
           </div>
-          <div class="prose-box" style="margin-top:12px;border:1px solid var(--grid);border-radius:var(--radius-sm);overflow:hidden">
-            <div class="prose-box-head"><span>Interpretación antropométrica</span></div>
-            <textarea data-bind="antro.interpretacion" class="cell-textarea" placeholder="Interpreta IMC vs composición corporal, cintura, ICC y pliegues…"></textarea>
-          </div>
-        </div>
-      </details>
 
-      <!-- 2.6 Somatocarta + Evolución (estilo NutriMind) -->
-      <details id="sec-evolucion" class="app-card theme-plum" open>
-        <summary>
-          <div class="card-title-group">
-            <h2 class="card-title">6. Somatocarta Heath-Carter y evolución</h2>
-            <span class="card-hint">Gráficas de seguimiento corporal guardadas por fecha</span>
-          </div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body">
-          <div class="charts-grid">
-            <div class="chart-card">
-              <div class="chart-head">
-                <h3 class="chart-title">Somatocarta</h3>
-                <span class="badge badge-info" id="somato-label">—</span>
-              </div>
-              <div class="svg-wrap" id="somato-svg-wrap"></div>
-              <div class="somato-scores" id="somato-scores"></div>
-              <div class="somato-help" id="somato-help"></div>
-            </div>
+          <div class="stats-row" id="home-stats"></div>
 
-            <div class="chart-card">
-              <div class="chart-head">
-                <h3 class="chart-title">Evolución del paciente</h3>
-                <div style="display:flex;gap:5px;flex-wrap:wrap">
-                  <select id="evo-metric-select" class="tb-select" style="min-height:30px;padding:3px 6px" aria-label="Métrica de evolución">
-                    <option value="peso">Peso (kg)</option>
-                    <option value="pctGrasa">% Grasa</option>
-                    <option value="cintura">Cintura (cm)</option>
-                    <option value="mlg">MLG (kg)</option>
-                  </select>
-                  <button type="button" id="btn-save-snapshot" class="btn btn-sm btn-accent">Guardar medición hoy</button>
+          <!-- Document-style Patients Tray (matches screenshot right panel) -->
+          <div class="tray-panel">
+            <div class="card-action-bar">
+              <div class="summary-left">
+                <span class="card-icon-tile tile-mint" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </span>
+                <div class="card-title-group">
+                  <h2 class="card-title">Expedientes de pacientes</h2>
+                  <span class="card-hint">Abre un expediente, su menú semanal o su rutina en un toque</span>
                 </div>
               </div>
-              <div class="svg-wrap" id="evo-svg-wrap"></div>
-              <div id="evo-delta-bar" style="display:flex;flex-wrap:wrap;gap:6px;font-size:12px"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <input id="home-px-search" type="search" placeholder="Filtrar pacientes…" class="tb-input" style="min-width:170px" aria-label="Filtrar pacientes" />
+                <select id="home-px-filter" class="tb-select" aria-label="Filtrar por objetivo">
+                  <option value="">Todos los objetivos</option>
+                </select>
+              </div>
+            </div>
+            <div class="tray-body">
+              <div class="px-cards-grid" id="home-px-grid"></div>
             </div>
           </div>
 
-          <div class="sheet-scroll bordered" style="margin-top:12px">
-            <table class="grid-table">
-              <thead>
-                <tr>
-                  <th>Fecha</th>
-                  <th class="num">Peso</th>
-                  <th class="num">% Grasa</th>
-                  <th class="num">MLG</th>
-                  <th class="num">Cintura</th>
-                  <th class="num">IMC</th>
-                  <th>Nota</th>
-                  <th class="center">×</th>
-                </tr>
-              </thead>
-              <tbody id="history-body"></tbody>
-            </table>
-          </div>
-        </div>
-      </details>
-
-      <!-- 2.7 Dieta Habitual y Frecuencia -->
-      <details id="sec-dieta" class="app-card theme-sage">
-        <summary>
-          <div class="card-title-group">
-            <h2 class="card-title">7. Hábitos, dieta habitual y frecuencia</h2>
-            <span class="card-hint">Alergias, agua, horarios y consumo semanal</span>
-          </div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="kv-grid top-clean">
-            <div class="kv-cell"><label class="kv-label" for="die-num">Comidas/día</label><input id="die-num" data-bind="dieteticos.numComidas" class="cell-input" type="text" /></div>
-            <div class="kv-cell"><label class="kv-label" for="die-entre">¿Entre comidas?</label><input id="die-entre" data-bind="dieteticos.entreComidas" class="cell-input" type="text" /></div>
-            <div class="kv-cell span-2"><label class="kv-label" for="die-alergia">Alergia / intolerancia</label><input id="die-alergia" data-bind="dieteticos.alergias" class="cell-input" type="text" /></div>
-            <div class="kv-cell span-2"><label class="kv-label" for="die-excluidos">Excluidos / aversiones</label><input id="die-excluidos" data-bind="dieteticos.excluidos" class="cell-input" type="text" /></div>
-            <div class="kv-cell"><label class="kv-label" for="die-sal">Sal extra</label><input id="die-sal" data-bind="dieteticos.salExtra" class="cell-input" type="text" /></div>
-            <div class="kv-cell"><label class="kv-label" for="die-grasa">Grasa p/cocinar</label><input id="die-grasa" data-bind="dieteticos.grasaCocinar" class="cell-input" type="text" /></div>
-            <div class="kv-cell"><label class="kv-label" for="die-agua">Agua/día</label><input id="die-agua" data-bind="dieteticos.aguaDia" class="cell-input" type="text" /></div>
-            <div class="kv-cell"><label class="kv-label" for="die-bebidas">Otras bebidas</label><input id="die-bebidas" data-bind="dieteticos.bebidas" class="cell-input" type="text" /></div>
-            <div class="kv-cell"><label class="kv-label" for="die-horarios">¿Horarios fijos?</label><input id="die-horarios" data-bind="dieteticos.horariosEstablecidos" class="cell-input" type="text" /></div>
-            <div class="kv-cell"><label class="kv-label" for="die-metodos">Métodos cocción</label><input id="die-metodos" data-bind="dieteticos.metodos" class="cell-input" type="text" /></div>
-            <div class="kv-cell"><label class="kv-label" for="die-supl">Suplementos</label><input id="die-supl" data-bind="dieteticos.suplementos" class="cell-input" type="text" /></div>
-            <div class="kv-cell"><label class="kv-label" for="die-pant">Horas pantalla</label><input id="die-pant" data-bind="dieteticos.horasPantalla" class="cell-input" type="text" /></div>
-          </div>
-          <div class="prose-box-head"><span>Dieta habitual</span></div>
-          <div class="sheet-scroll"><table class="grid-table"><thead><tr><th style="width:145px">Tiempo</th><th style="width:115px">Hora</th><th>Alimentos habituales</th></tr></thead><tbody id="dieta-habitual-body"></tbody></table></div>
-          <div class="prose-box-head" style="border-top:1px solid var(--grid)"><span>Frecuencia semanal</span></div>
-          <div class="sheet-scroll"><table class="grid-table"><thead><tr><th style="width:210px">Grupo</th><th>Tipo</th><th style="width:95px" class="num">Días/sem</th></tr></thead><tbody id="frecuencia-body"></tbody></table></div>
-        </div>
-      </details>
-    </section>
-
-    <!-- ═════════════════════════════════════════════════════════════════
-         TAB 3: CÁLCULO (R24 + SMAE + AUTO-SOLVER + METs)
-         ═════════════════════════════════════════════════════════════════ -->
-    <section id="sheet-r24" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-r24">
-      <div class="sheet-hero">
-        <div>
-          <h1 class="sheet-title">R24 y cálculo dietético</h1>
-          <div class="sheet-sub">17 grupos oficiales SMAE, ecuaciones energéticas y auto-cuadre de equivalentes</div>
-        </div>
-        <div class="hero-kpi" id="r24-header-kpi"></div>
-      </div>
-
-      <details class="app-card theme-honey" open>
-        <summary>
-          <div class="card-title-group"><h2 class="card-title">1. Recordatorio de 24 horas</h2><span class="card-hint">Registro por tiempos y buscador rápido de alimentos</span></div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="sheet-scroll">
-            <table class="grid-table"><thead><tr><th style="width:150px">Tiempo</th><th style="width:115px">Hora</th><th>Alimentos y cantidades</th></tr></thead><tbody id="r24-qual-body"></tbody></table>
-          </div>
-          <form id="r24-adder-form" class="adder-row" autocomplete="off">
-            <div class="adder-field"><label for="add-tiempo">Tiempo</label><select id="add-tiempo"><option value="0">Desayuno</option><option value="1">Colación Matutina</option><option value="2">Comida</option><option value="3">Colación Vespertina</option><option value="4">Cena</option></select></div>
-            <div class="adder-field"><label for="add-alimento">Alimento rápido</label><input id="add-alimento" type="text" list="smae-food-list" placeholder="Tortilla, pollo, plátano…" required /><datalist id="smae-food-list"></datalist></div>
-            <div class="adder-field"><label for="add-grupo">Grupo SMAE</label><select id="add-grupo"></select></div>
-            <div class="adder-field"><label for="add-eq">Eq.</label><input id="add-eq" type="text" inputmode="decimal" value="1" required /></div>
-            <div class="adder-submit"><button type="submit" class="btn btn-accent" style="width:100%;border-radius:8px;min-height:36px">+ Sumar</button></div>
-          </form>
-        </div>
-      </details>
-
-      <details class="app-card theme-olive" open>
-        <summary>
-          <div class="card-title-group"><h2 class="card-title">2. Cuantificación SMAE y adecuación del R24</h2><span class="card-hint">Totales automáticos y resumen 4-4-9</span></div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="card-action-bar">
-            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink-secondary)">
-              <input type="checkbox" id="toggle-r24-only-used" style="accent-color:var(--accent)" />
-              Mostrar solo grupos &gt; 0
-            </label>
-          </div>
-          <div class="sheet-scroll">
-            <table class="grid-table freeze-first">
-              <thead><tr><th>Grupo SMAE</th><th style="min-width:175px">Alimentos del R24</th><th style="width:74px" class="num">Eq.</th><th style="width:82px" class="num">Kcal</th><th style="width:74px" class="num">P (g)</th><th style="width:74px" class="num">L (g)</th><th style="width:74px" class="num">HC (g)</th></tr></thead>
-              <tbody id="r24-smae-body"></tbody>
-              <tfoot id="r24-smae-foot"></tfoot>
-            </table>
-          </div>
-          <div class="prose-box-head" style="border-top:1px solid var(--border)"><span>Resumen 4-4-9 vs meta</span></div>
-          <div class="sheet-scroll">
-            <table class="grid-table">
-              <thead><tr><th>Macro</th><th class="num">Gramos</th><th class="num">g/kg</th><th class="num">Kcal</th><th class="num">% VET</th><th class="num">% Adec.</th></tr></thead>
-              <tbody id="r24-summary-body"></tbody>
-            </table>
-          </div>
-          <div class="prose-box">
-            <div class="prose-box-head"><span>Diagnóstico del R24</span><button type="button" id="btn-gen-r24-dx" class="btn btn-sm btn-soft">Autogenerar</button></div>
-            <textarea data-bind="r24.diagnostico" class="cell-textarea"></textarea>
-          </div>
-        </div>
-      </details>
-
-      <details class="app-card theme-teal" open>
-        <summary>
-          <div class="card-title-group"><h2 class="card-title">3. Requerimiento energético (GEB / GET)</h2><span class="card-hint">Suma opcional de gasto calórico de tu rutina (METs)</span></div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="toolbar-strip">
-            <div class="toolbar-field"><label for="req-ecuacion">Ecuación:</label><select id="req-ecuacion" data-bind="req.ecuacion" class="tb-select"><option value="mifflin">Mifflin-St Jeor (1990)</option><option value="valencia">Valencia (2004 — México)</option><option value="harris">Harris-Benedict (1984)</option><option value="oms">OMS / FAO / UNU (1985)</option><option value="katch">Katch-McArdle (MLG)</option></select></div>
-            <div class="toolbar-field"><label for="req-peso-usar">Peso:</label><select id="req-peso-usar" data-bind="req.pesoUsar" class="tb-select"><option value="actual">Actual</option><option value="ideal">Ideal</option><option value="ajustado">Ajustado</option></select></div>
-            <div class="toolbar-field"><label for="req-metodo">Método:</label><select id="req-metodo" data-bind="req.metodo" class="tb-select"><option value="suma">Suma % (ETA+AF)</option><option value="factor">Factor (FA×FE+ETA)</option></select></div>
-            <div class="toolbar-field"><label for="req-eta">ETA%:</label><input id="req-eta" data-bind="req.etaPct" class="tb-input short" type="text" inputmode="decimal" /></div>
-            <div class="toolbar-field" id="wrap-af-pct"><label for="req-af-pct">AF%:</label><input id="req-af-pct" data-bind="req.afPct" class="tb-input short" type="text" inputmode="decimal" /></div>
-            <div class="toolbar-field" id="wrap-fa" style="display:none"><label for="req-fa">FA:</label><input id="req-fa" data-bind="req.fa" class="tb-input short" type="text" inputmode="decimal" /></div>
-            <div class="toolbar-field" id="wrap-fe" style="display:none"><label for="req-fe">FE:</label><input id="req-fe" data-bind="req.fe" class="tb-input short" type="text" inputmode="decimal" /></div>
-            <div class="toolbar-field"><label for="req-ajuste">Ajuste:</label><input id="req-ajuste" data-bind="req.ajusteKcal" class="tb-input short" type="text" inputmode="decimal" /></div>
-            <div class="toolbar-field"><label for="req-meta">Meta VET:</label><input id="req-meta" data-bind="req.metaKcal" class="tb-input short" type="text" inputmode="decimal" placeholder="Auto" /><button type="button" id="btn-round-get" class="btn btn-sm">Redondear</button></div>
-            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--accent);font-weight:600;font-size:12px">
-              <input type="checkbox" id="chk-sumar-entreno" style="accent-color:var(--accent)" />
-              Sumar promedio diario de rutina (METs)
-            </label>
-          </div>
-          <div class="sheet-scroll"><table class="grid-table"><thead><tr><th style="width:27%">Parámetro</th><th>Fórmula</th><th style="width:135px" class="num">Resultado</th></tr></thead><tbody id="energy-table-body"></tbody></table></div>
-          <div class="formula-strip" id="energy-compare-strip"></div>
-          <div class="prose-box">
-            <div class="prose-box-head"><span>Justificación</span><button type="button" id="btn-gen-req-just" class="btn btn-sm btn-soft">Autogenerar</button></div>
-            <textarea data-bind="req.justificacion" class="cell-textarea"></textarea>
-          </div>
-        </div>
-      </details>
-
-      <details class="app-card theme-plum" open>
-        <summary>
-          <div class="card-title-group"><h2 class="card-title">4. Dietosintético y tiempos de comida</h2><span class="card-hint">Macros objetivo y fraccionamiento</span></div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="card-action-bar">
-            <span style="color:var(--muted)">Atajos de macros:</span>
-            <div style="display:flex;gap:5px;flex-wrap:wrap">
-              <button type="button" class="btn btn-sm" data-macro-preset="55,25,20">55/25/20</button>
-              <button type="button" class="btn btn-sm" data-macro-preset="50,25,25">50/25/25</button>
-              <button type="button" class="btn btn-sm" data-macro-preset="45,25,30">45/25/30</button>
-              <button type="button" class="btn btn-sm" data-macro-preset="40,30,30">40/30/30</button>
+          <!-- Agenda de Citas -->
+          <details class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-amber" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                </span>
+                <div class="card-title-group">
+                  <h2 class="card-title">Agenda de consultas</h2>
+                  <span class="card-hint">Programa citas y envía recordatorio rápido por WhatsApp</span>
+                </div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <form id="agenda-form" class="adder-row" autocomplete="off" style="border-top:none;border-bottom:1px solid #EEF1F4">
+                <div class="adder-field">
+                  <label for="ag-px">Paciente</label>
+                  <input id="ag-px" type="text" placeholder="Nombre" required />
+                </div>
+                <div class="adder-field">
+                  <label for="ag-fecha">Fecha</label>
+                  <input id="ag-fecha" type="date" required />
+                </div>
+                <div class="adder-field">
+                  <label for="ag-hora">Hora</label>
+                  <input id="ag-hora" type="time" value="10:00" />
+                </div>
+                <div class="adder-field">
+                  <label for="ag-tipo">Tipo</label>
+                  <select id="ag-tipo">
+                    <option value="Primera vez">Primera vez</option>
+                    <option value="Seguimiento" selected>Seguimiento</option>
+                    <option value="Control medidas">Control medidas</option>
+                    <option value="Ajuste entreno">Ajuste entreno</option>
+                  </select>
+                </div>
+                <div class="adder-submit">
+                  <button type="submit" class="btn btn-accent" style="width:100%;border-radius:10px;min-height:38px">+ Agendar</button>
+                </div>
+              </form>
+              <div class="sheet-scroll" tabindex="0" role="region" aria-label="Tabla de agenda de citas">
+                <table class="grid-table">
+                  <thead>
+                    <tr>
+                      <th>Fecha / Hora</th>
+                      <th>Paciente</th>
+                      <th>Tipo</th>
+                      <th>Estado</th>
+                      <th class="center">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="agenda-body"></tbody>
+                </table>
+              </div>
             </div>
-          </div>
-          <div class="sheet-scroll"><table class="grid-table"><thead><tr><th>Macro</th><th style="width:105px" class="num">%</th><th style="width:125px" class="num">Kcal</th><th style="width:120px" class="num">Gramos</th><th style="width:100px" class="num">g/kg</th></tr></thead><tbody id="dietosintetico-body"></tbody></table></div>
-          <div class="prose-box"><div class="prose-box-head"><span>Justificación de macros</span><button type="button" id="btn-gen-macro-just" class="btn btn-sm btn-soft">Autogenerar</button></div><textarea data-bind="req.justMacros" class="cell-textarea"></textarea></div>
-          <div class="prose-box-head" style="border-top:1px solid var(--border)"><span>Distribución por tiempos de comida (0% omite un tiempo)</span></div>
-          <div class="sheet-scroll"><table class="grid-table freeze-first"><thead><tr><th>Tiempo</th><th style="width:130px">Horario</th><th style="width:76px" class="num">%</th><th style="width:94px" class="num">Kcal</th><th style="width:82px" class="num">HC (g)</th><th style="width:82px" class="num">P (g)</th><th style="width:82px" class="num">L (g)</th></tr></thead><tbody id="tiempos-body"></tbody><tfoot id="tiempos-foot"></tfoot></table></div>
-          <div class="prose-box"><div class="prose-box-head"><span>Justificación de tiempos</span></div><textarea data-bind="req.justTiempos" class="cell-textarea"></textarea></div>
-        </div>
-      </details>
-
-      <details class="app-card theme-sage" open>
-        <summary>
-          <div class="card-title-group"><h2 class="card-title">5. Matriz de equivalentes SMAE por tiempo</h2><span class="card-hint">Cuadra automáticamente tus raciones en 1 toque</span></div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="card-action-bar">
-            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink-secondary)">
-              <input type="checkbox" id="toggle-dist-only-used" style="accent-color:var(--accent)" />
-              Mostrar solo grupos &gt; 0
-            </label>
-            <button type="button" id="btn-auto-smae" class="btn btn-sm btn-accent">Auto-cuadrar equivalentes SMAE</button>
-          </div>
-          <div class="sheet-scroll">
-            <table class="grid-table freeze-first">
-              <thead><tr><th>Grupo SMAE</th><th style="width:66px" class="num">Total</th><th style="width:70px" class="num">Desay.</th><th style="width:70px" class="num">Col. M.</th><th style="width:70px" class="num">Comida</th><th style="width:70px" class="num">Col. V.</th><th style="width:70px" class="num">Cena</th><th style="width:72px" class="num">Kcal</th><th style="width:62px" class="num">P</th><th style="width:62px" class="num">L</th><th style="width:62px" class="num">HC</th></tr></thead>
-              <tbody id="dist-smae-body"></tbody>
-              <tfoot id="dist-smae-foot"></tfoot>
-            </table>
-          </div>
-        </div>
-      </details>
-    </section>
-
-    <!-- ═════════════════════════════════════════════════════════════════
-         TAB 4: MENÚ, RECETARIO, PLANTILLAS, SUPLEMENTACIÓN E INTERCAMBIOS
-         ═════════════════════════════════════════════════════════════════ -->
-    <section id="sheet-menu" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-menu">
-      <div class="sheet-hero">
-        <div>
-          <h1 class="sheet-title">Menú, recetas y suplementos</h1>
-          <div class="sheet-sub">Plantillas estilo Avena/NutriMind, recetario propio y lista de intercambios</div>
-        </div>
-        <button type="button" class="btn btn-soft" data-open-export-mode="integral">Exportar Plan Integral (.docx)</button>
-      </div>
-
-      <!-- Plantillas 7 días -->
-      <details class="app-card theme-olive">
-        <summary>
-          <div class="card-title-group"><h2 class="card-title">Plantillas de plan rápido</h2><span class="card-hint">Aplica una base de 7 días o guarda el menú actual como plantilla</span></div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body">
-          <div class="tpl-grid" id="diet-tpl-grid"></div>
-          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--grid);display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" id="btn-save-diet-tpl" class="btn btn-sm">+ Guardar menú actual como plantilla</button>
-          </div>
-        </div>
-      </details>
-
-      <!-- Recetario Interactivo -->
-      <details class="app-card theme-terracotta">
-        <summary>
-          <div class="card-title-group"><h2 class="card-title">Recetario y “Mis recetas”</h2><span class="card-hint">Busca entre 24+ recetas o crea las tuyas e insértalas en cualquier día</span></div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body">
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center">
-            <input id="rec-search" type="search" class="tb-input" style="flex:1 1 180px" placeholder="Buscar receta (ej. pollo, avena, salmón)…" />
-            <select id="rec-cat" class="tb-select"><option value="">Todas</option><option value="Desayuno">Desayuno</option><option value="Colación">Colación</option><option value="Comida">Comida</option><option value="Cena">Cena</option></select>
-            <select id="rec-target-day" class="tb-select" aria-label="Día destino"><option value="0">→ Lunes</option><option value="1">→ Martes</option><option value="2">→ Miércoles</option><option value="3">→ Jueves</option><option value="4">→ Viernes</option><option value="5">→ Sábado</option><option value="6">→ Domingo</option></select>
-            <select id="rec-target-meal" class="tb-select" aria-label="Tiempo destino"><option value="0">Desayuno</option><option value="1">Col. Matutina</option><option value="2">Comida</option><option value="3">Col. Vespertina</option><option value="4">Cena</option></select>
-          </div>
-          <div class="recipes-grid" id="recipes-grid"></div>
-          <details style="margin-top:12px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:#FAF9F6">
-            <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--accent)">+ Crear receta personalizada en “Mis recetas”</summary>
-            <form id="custom-recipe-form" class="adder-row" style="border:none;padding:10px 0 2px;background:transparent">
-              <div class="adder-field"><label for="cr-nom">Nombre</label><input id="cr-nom" required placeholder="Ej. Tacos de pescado" /></div>
-              <div class="adder-field"><label for="cr-cat">Categoría</label><select id="cr-cat"><option>Desayuno</option><option>Colación</option><option>Comida</option><option>Cena</option></select></div>
-              <div class="adder-field"><label for="cr-kcal">Kcal</label><input id="cr-kcal" inputmode="decimal" placeholder="420" /></div>
-              <div class="adder-field"><label for="cr-ing">Ingredientes</label><input id="cr-ing" required placeholder="Medidas caseras…" /></div>
-              <div class="adder-submit"><button type="submit" class="btn btn-accent" style="width:100%;border-radius:8px">Guardar</button></div>
-            </form>
           </details>
-        </div>
-      </details>
 
-      <!-- Suplementación -->
-      <details class="app-card theme-plum" open>
-        <summary>
-          <div class="card-title-group"><h2 class="card-title">Protocolo de suplementación</h2><span class="card-hint">Catálogo clínico/deportivo con dosis, horario e indicación</span></div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="toolbar-strip">
-            <select id="sup-catalog-pick" class="tb-select" style="flex:1 1 200px"></select>
-            <button type="button" id="btn-add-sup-from-cat" class="btn btn-sm btn-accent">+ Agregar del catálogo</button>
-            <button type="button" id="btn-add-sup-blank" class="btn btn-sm">+ Manual</button>
+          <!-- Mi Consultorio Profile -->
+          <details class="app-card">
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-sky" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </span>
+                <div class="card-title-group">
+                  <h2 class="card-title">Mi perfil / Consultorio</h2>
+                  <span class="card-hint">Se incluye en el encabezado de tus documentos Word (.docx) y WhatsApp</span>
+                </div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="kv-grid top-clean">
+                <div class="kv-cell span-2">
+                  <label class="kv-label" for="prof-cons">Nombre del consultorio / marca</label>
+                  <input id="prof-cons" data-prof="consultorio" class="cell-input" type="text" placeholder="Ej. Consulta Nutricional · Tu nombre" />
+                </div>
+                <div class="kv-cell span-2">
+                  <label class="kv-label" for="prof-nom">Tu nombre (L.N. / Estudiante)</label>
+                  <input id="prof-nom" data-prof="nombre" class="cell-input" type="text" placeholder="Ej. L.N. Francisco" />
+                </div>
+                <div class="kv-cell span-2">
+                  <label class="kv-label" for="prof-esp">Especialidad / Universidad</label>
+                  <input id="prof-esp" data-prof="especialidad" class="cell-input" type="text" placeholder="Nutrición Clínica y Deportiva" />
+                </div>
+                <div class="kv-cell">
+                  <label class="kv-label" for="prof-ced">Cédula / Matrícula</label>
+                  <input id="prof-ced" data-prof="cedula" class="cell-input" type="text" placeholder="Opcional" />
+                </div>
+                <div class="kv-cell">
+                  <label class="kv-label" for="prof-con">Contacto / Instagram / Tel</label>
+                  <input id="prof-con" data-prof="contacto" class="cell-input" type="text" placeholder="@tu_usuario" />
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- ═════════════════════════════════════════════════════════════
+             TAB 2: EXPEDIENTE (HCN + BODY MAP + SOMATOCARTA + EVOLUCIÓN)
+             ═════════════════════════════════════════════════════════════ -->
+        <section id="sheet-hcn" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-hcn">
+          <div class="sheet-hero">
+            <div>
+              <h1 class="sheet-title">Expediente clínico</h1>
+              <div class="sheet-sub" id="hcn-subtitle">Historia clínica, antropometría ISAK, somatocarta y evolución</div>
+            </div>
+            <div class="hero-kpi" id="hcn-quick-summary"></div>
           </div>
-          <div class="sheet-scroll">
-            <table class="grid-table">
-              <thead><tr><th style="width:24%">Suplemento</th><th style="width:22%">Dosis</th><th style="width:24%">Horario</th><th>Indicación</th><th style="width:42px" class="center">×</th></tr></thead>
-              <tbody id="sup-body"></tbody>
-            </table>
+
+          <div class="jump-strip">
+            <a class="jump-chip" href="#sec-ficha">Ficha</a>
+            <a class="jump-chip" href="#sec-ant">Antecedentes</a>
+            <a class="jump-chip" href="#sec-clinicos">Clínicos</a>
+            <a class="jump-chip" href="#sec-bio">Bioquímicos</a>
+            <a class="jump-chip" href="#sec-antro">Antropometría y Grasa</a>
+            <a class="jump-chip" href="#sec-evolucion">Somatocarta y Evolución</a>
+            <a class="jump-chip" href="#sec-dieta">Dieta habitual</a>
           </div>
-        </div>
-      </details>
 
-      <!-- Ficha del Plan & Recomendaciones -->
-      <details class="app-card theme-sage" open>
-        <summary>
-          <div class="card-title-group"><h2 class="card-title">Ficha del plan y recomendaciones</h2><span class="card-hint">Se sincroniza automáticamente con tu expediente</span></div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body flush">
-          <div class="card-action-bar">
-            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink-secondary)">
-              <input type="checkbox" id="chk-incluir-intercambios" style="accent-color:var(--accent)" />
-              Incluir tabla de intercambios SMAE al exportar
-            </label>
+          <!-- 2.1 Ficha -->
+          <details id="sec-ficha" class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-mint" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+                </span>
+                <div class="card-title-group">
+                  <h2 class="card-title">1. Ficha de identificación</h2>
+                  <span class="card-hint">Datos generales, objetivo clínico y teléfono (WhatsApp)</span>
+                </div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="kv-grid top-clean">
+                <div class="kv-cell span-2">
+                  <label class="kv-label" for="id-nombre">Nombre completo</label>
+                  <input id="id-nombre" data-bind="id.nombre" class="cell-input" type="text" placeholder="Nombre y apellidos" />
+                </div>
+                <div class="kv-cell">
+                  <label class="kv-label" for="id-fecha">Fecha</label>
+                  <input id="id-fecha" data-bind="id.fecha" class="cell-input" type="date" />
+                </div>
+                <div class="kv-cell">
+                  <label class="kv-label" for="id-folio">Folio</label>
+                  <input id="id-folio" data-bind="id.folio" class="cell-input" type="text" placeholder="HCN-001" />
+                </div>
+                <div class="kv-cell">
+                  <label class="kv-label" for="id-edad">Edad (años)</label>
+                  <input id="id-edad" data-bind="id.edad" class="cell-input" type="text" inputmode="decimal" />
+                </div>
+                <div class="kv-cell">
+                  <label class="kv-label" for="id-sexo">Sexo biológico</label>
+                  <select id="id-sexo" data-bind="id.sexo" class="cell-select">
+                    <option value="F">Femenino</option>
+                    <option value="M">Masculino</option>
+                  </select>
+                </div>
+                <div class="kv-cell">
+                  <label class="kv-label" for="id-objtag">Objetivo</label>
+                  <select id="id-objtag" data-bind="id.objetivoTag" class="cell-select">
+                    <option value="Recomposición">Recomposición</option>
+                    <option value="Pérdida de grasa">Pérdida de grasa</option>
+                    <option value="Hipertrofia">Hipertrofia</option>
+                    <option value="Salud / Clínico">Salud / Clínico</option>
+                    <option value="Rendimiento">Rendimiento</option>
+                  </select>
+                </div>
+                <div class="kv-cell">
+                  <label class="kv-label" for="id-tel">WhatsApp / Teléfono</label>
+                  <input id="id-tel" data-bind="id.telefono" class="cell-input" type="tel" placeholder="52 1..." />
+                </div>
+                <div class="kv-cell">
+                  <label class="kv-label" for="id-edoCivil">Estado civil</label>
+                  <input id="id-edoCivil" data-bind="id.edoCivil" class="cell-input" type="text" />
+                </div>
+                <div class="kv-cell">
+                  <label class="kv-label" for="id-escolaridad">Escolaridad</label>
+                  <input id="id-escolaridad" data-bind="id.escolaridad" class="cell-input" type="text" />
+                </div>
+                <div class="kv-cell span-2">
+                  <label class="kv-label" for="id-ocupacion">Ocupación</label>
+                  <input id="id-ocupacion" data-bind="id.ocupacion" class="cell-input" type="text" />
+                </div>
+                <div class="kv-cell span-4">
+                  <label class="kv-label" for="id-motivo">Motivo de consulta</label>
+                  <input id="id-motivo" data-bind="id.motivo" class="cell-input" type="text" placeholder="¿Por qué acude a consulta?" />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- 2.2 Antecedentes (Clean Form Cards, NO table!) -->
+          <details id="sec-ant" class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-coral" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 8v8M8 12h8"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
+                </span>
+                <div class="card-title-group">
+                  <h2 class="card-title">2. Antecedentes</h2>
+                  <span class="card-hint">Heredofamiliares, estilo de vida, diagnósticos y fármacos</span>
+                </div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="kv-grid top-clean">
+                <div class="kv-cell span-2">
+                  <label class="kv-label" for="ant-ahf">Heredofamiliares</label>
+                  <textarea id="ant-ahf" data-bind="ant.ahf" class="cell-textarea" placeholder="Enfermedad y parentesco"></textarea>
+                </div>
+                <div class="kv-cell span-2">
+                  <label class="kv-label" for="ant-tox">Toxicomanías</label>
+                  <textarea id="ant-tox" data-bind="ant.toxicomanias" class="cell-textarea" placeholder="Tabaco, alcohol, cafeína…"></textarea>
+                </div>
+                <div class="kv-cell span-2">
+                  <label class="kv-label" for="ant-af">Actividad física</label>
+                  <textarea id="ant-af" data-bind="ant.actividadFisica" class="cell-textarea" placeholder="Tipo, frecuencia y duración"></textarea>
+                </div>
+                <div class="kv-cell span-2">
+                  <label class="kv-label" for="ant-sueno">Trabajo y sueño</label>
+                  <textarea id="ant-sueno" data-bind="ant.suenoTrabajo" class="cell-textarea" placeholder="Horario laboral y horas de sueño"></textarea>
+                </div>
+                <div class="kv-cell span-2">
+                  <label class="kv-label" for="ant-pad">Padecimientos y síntomas</label>
+                  <textarea id="ant-pad" data-bind="ant.padecimientos" class="cell-textarea" placeholder="GI, fatiga, dolor, alergias…"></textarea>
+                </div>
+                <div class="kv-cell span-2">
+                  <label class="kv-label" for="ant-dx">Diagnóstico médico actual</label>
+                  <textarea id="ant-dx" data-bind="ant.dxMedico" class="cell-textarea" placeholder="Patologías diagnosticadas"></textarea>
+                </div>
+                <div class="kv-cell span-4">
+                  <label class="kv-label" for="ant-farm">Tratamiento farmacológico</label>
+                  <textarea id="ant-farm" data-bind="ant.farmacos" class="cell-textarea" placeholder="Medicamentos, dosis y horario"></textarea>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- 2.3 Clínicos (Region cards, NO table!) -->
+          <details id="sec-clinicos" class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-rose" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                </span>
+                <div class="card-title-group">
+                  <h2 class="card-title">3. Indicadores físicos y vitales</h2>
+                  <span class="card-hint">Exploración clínica por región y signos vitales</span>
+                </div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div id="clinical-signs-body" class="clinical-regions-grid"></div>
+              <div class="kv-grid with-divider">
+                <div class="kv-cell"><label class="kv-label" for="vit-fc">FC (lpm)</label><input id="vit-fc" data-bind="vitales.fc" class="cell-input" type="text" /></div>
+                <div class="kv-cell"><label class="kv-label" for="vit-fr">FR (rpm)</label><input id="vit-fr" data-bind="vitales.fr" class="cell-input" type="text" /></div>
+                <div class="kv-cell"><label class="kv-label" for="vit-ta">T/A (mmHg)</label><input id="vit-ta" data-bind="vitales.ta" class="cell-input" type="text" /></div>
+                <div class="kv-cell"><label class="kv-label" for="vit-temp">Temperatura (°C)</label><input id="vit-temp" data-bind="vitales.temp" class="cell-input" type="text" /></div>
+              </div>
+            </div>
+          </details>
+
+          <!-- 2.4 Bioquímicos -->
+          <details id="sec-bio" class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-sky" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.5L4.5 19A2 2 0 0 0 6.2 22h11.6a2 2 0 0 0 1.7-3L14 9.5V3"/><path d="M7.5 15h9"/></svg>
+                </span>
+                <div class="card-title-group">
+                  <h2 class="card-title">4. Indicadores bioquímicos</h2>
+                  <span class="card-hint">Laboratorios, rangos de referencia e interpretación</span>
+                </div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="card-action-bar">
+                <span style="color:var(--muted)">Paraclínicos registrados</span>
+                <button type="button" id="btn-add-bio" class="btn btn-sm btn-soft">+ Agregar estudio</button>
+              </div>
+              <div class="sheet-scroll" tabindex="0" role="region" aria-label="Tabla de laboratorios bioquímicos">
+                <table class="grid-table">
+                  <thead><tr><th style="width:28%">Paraclínico</th><th style="width:18%" class="num">Valor</th><th style="width:22%">Referencia</th><th>Interpretación</th><th style="width:46px" class="center">×</th></tr></thead>
+                  <tbody id="bio-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+
+          <!-- 2.5 Antropometría con Mapa Corporal ISAK Interactivo -->
+          <details id="sec-antro" class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-amber" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/><path d="M12 8v14M7 12h10M9 22l3-6 3 6"/></svg>
+                </span>
+                <div class="card-title-group">
+                  <h2 class="card-title">5. Antropometría y pliegues ISAK</h2>
+                  <span class="card-hint">Toca un punto en la silueta para capturar su medida · cálculo automático de 2, 4 y 6 pliegues</span>
+                </div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body">
+              <div class="antro-showcase">
+                <!-- Column 1: Interactive Body Map -->
+                <div class="body-map-panel">
+                  <div class="body-map-head">
+                    <strong>Mapa ISAK</strong>
+                    <span>Puntos verdes = medido</span>
+                  </div>
+                  <div class="body-map-svg-wrap">
+                    <svg viewBox="0 0 220 390" role="img" aria-label="Silueta corporal interactiva con puntos de medición ISAK">
+                      <defs>
+                        <linearGradient id="bodyFillGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#DCE4E9"/>
+                          <stop offset="100%" stop-color="#CBD5DC"/>
+                        </linearGradient>
+                      </defs>
+                      <!-- Subtle guide halo -->
+                      <ellipse cx="110" cy="364" rx="56" ry="9" fill="#DDE3E8" opacity="0.75"/>
+                      <!-- Clean minimalist anatomical silhouette -->
+                      <g fill="url(#bodyFillGrad)" stroke="#B0BCC6" stroke-width="1.2">
+                        <!-- Head & Neck -->
+                        <circle cx="110" cy="38" r="22"/>
+                        <rect x="99" y="58" width="22" height="17" rx="6"/>
+                        <!-- Torso -->
+                        <path d="M74 79 C84 72 136 72 146 79 C155 86 154 114 148 134 C143 152 140 165 142 184 C144 198 148 212 146 223 C136 228 119 229 110 229 C101 229 84 228 74 223 C72 212 76 198 78 184 C80 165 77 152 72 134 C66 114 65 86 74 79 Z"/>
+                        <!-- Left Arm -->
+                        <path d="M74 82 C61 88 53 116 49 144 C46 164 41 182 35 198 C32 206 37 215 44 215 C50 215 54 205 58 192 C63 173 67 152 72 132 Z"/>
+                        <!-- Right Arm -->
+                        <path d="M146 82 C159 88 167 116 171 144 C174 164 179 182 185 198 C188 206 183 215 176 215 C170 215 166 205 162 192 C157 173 153 152 148 132 Z"/>
+                        <!-- Left Leg -->
+                        <path d="M76 222 C74 252 77 282 81 305 C83 322 82 342 81 356 C81 364 95 365 98 358 C101 344 102 323 103 305 C106 280 108 252 108 228 Z"/>
+                        <!-- Right Leg -->
+                        <path d="M144 222 C146 252 143 282 139 305 C137 322 138 342 139 356 C139 364 125 365 122 358 C119 344 118 323 117 305 C114 280 112 252 112 228 Z"/>
+                      </g>
+                      <!-- Subtle anatomical contour lines -->
+                      <g stroke="#9AA8B4" stroke-width="1" fill="none" opacity="0.55">
+                        <path d="M88 106 Q110 116 132 106"/>
+                        <line x1="110" y1="112" x2="110" y2="178"/>
+                        <path d="M90 144 Q110 148 130 144"/>
+                        <path d="M86 168 Q110 174 134 168"/>
+                        <path d="M82 195 Q110 202 138 195"/>
+                      </g>
+
+                      <!-- Interactive Hotspot Pins -->
+                      <g class="bmap-pin" data-body-pin="pcse" data-focus-bind="antro.pcse" tabindex="0" role="button" aria-label="Pliegue subescapular (PCSE)">
+                        <line x1="126" y1="108" x2="162" y2="96" stroke="#8A98A6" stroke-width="1" stroke-dasharray="2 2"/>
+                        <circle class="pin-ring" cx="126" cy="108" r="8"/><circle class="pin-dot" cx="126" cy="108" r="3"/>
+                        <text x="166" y="99" font-size="9" font-weight="600" fill="#4B5563">PCSE</text>
+                      </g>
+                      <g class="bmap-pin" data-body-pin="pct" data-focus-bind="antro.pct" tabindex="0" role="button" aria-label="Pliegue tricipital (PCT)">
+                        <circle class="pin-ring" cx="56" cy="126" r="8"/><circle class="pin-dot" cx="56" cy="126" r="3"/>
+                        <text x="14" y="129" font-size="9" font-weight="600" fill="#4B5563">PCT</text>
+                      </g>
+                      <g class="bmap-pin" data-body-pin="pcb" data-focus-bind="antro.pcb" tabindex="0" role="button" aria-label="Pliegue bicipital (PCB)">
+                        <circle class="pin-ring" cx="164" cy="126" r="8"/><circle class="pin-dot" cx="164" cy="126" r="3"/>
+                        <text x="176" y="129" font-size="9" font-weight="600" fill="#4B5563">PCB</text>
+                      </g>
+                      <g class="bmap-pin" data-body-pin="dHumero" data-focus-bind="antro.dHumero" tabindex="0" role="button" aria-label="Diámetro de húmero">
+                        <circle class="pin-ring" cx="48" cy="160" r="8"/><circle class="pin-dot" cx="48" cy="160" r="3"/>
+                        <text x="6" y="163" font-size="8.8" font-weight="600" fill="#4B5563">Húm.</text>
+                      </g>
+                      <g class="bmap-pin" data-body-pin="cCintura" data-focus-bind="antro.cCintura" tabindex="0" role="button" aria-label="Circunferencia de cintura">
+                        <circle class="pin-ring" cx="110" cy="162" r="8"/><circle class="pin-dot" cx="110" cy="162" r="3"/>
+                      </g>
+                      <g class="bmap-pin" data-body-pin="pcsi" data-focus-bind="antro.pcsi" tabindex="0" role="button" aria-label="Pliegue suprailiaco (PCSI)">
+                        <circle class="pin-ring" cx="136" cy="182" r="8"/><circle class="pin-dot" cx="136" cy="182" r="3"/>
+                        <text x="150" y="185" font-size="9" font-weight="600" fill="#4B5563">PCSI</text>
+                      </g>
+                      <g class="bmap-pin" data-body-pin="cCadera" data-focus-bind="antro.cCadera" tabindex="0" role="button" aria-label="Circunferencia de cadera">
+                        <circle class="pin-ring" cx="84" cy="204" r="8"/><circle class="pin-dot" cx="84" cy="204" r="3"/>
+                        <text x="34" y="207" font-size="8.8" font-weight="600" fill="#4B5563">Cadera</text>
+                      </g>
+                      <g class="bmap-pin" data-body-pin="muslo" data-focus-bind="antro.muslo" tabindex="0" role="button" aria-label="Pliegue de muslo anterior">
+                        <circle class="pin-ring" cx="130" cy="252" r="8"/><circle class="pin-dot" cx="130" cy="252" r="3"/>
+                        <text x="148" y="255" font-size="9" font-weight="600" fill="#4B5563">Muslo</text>
+                      </g>
+                      <g class="bmap-pin" data-body-pin="dFemur" data-focus-bind="antro.dFemur" tabindex="0" role="button" aria-label="Diámetro de fémur">
+                        <circle class="pin-ring" cx="92" cy="288" r="8"/><circle class="pin-dot" cx="92" cy="288" r="3"/>
+                        <text x="42" y="291" font-size="8.8" font-weight="600" fill="#4B5563">Fémur</text>
+                      </g>
+                      <g class="bmap-pin" data-body-pin="pantorrillaPl" data-focus-bind="antro.pantorrillaPl" tabindex="0" role="button" aria-label="Pliegue pantorrilla medial">
+                        <circle class="pin-ring" cx="128" cy="322" r="8"/><circle class="pin-dot" cx="128" cy="322" r="3"/>
+                        <text x="145" y="325" font-size="9" font-weight="600" fill="#4B5563">Pant.</text>
+                      </g>
+                    </svg>
+                  </div>
+                  <div class="bmap-readout">
+                    <div class="bmap-stat"><span>Peso</span><strong id="bmap-peso">—</strong></div>
+                    <div class="bmap-stat"><span>IMC</span><strong id="bmap-imc">—</strong></div>
+                    <div class="bmap-stat"><span>% Grasa</span><strong id="bmap-fat">—</strong></div>
+                    <div class="bmap-stat"><span>MLG</span><strong id="bmap-mlg">—</strong></div>
+                  </div>
+                </div>
+
+                <!-- Column 2: Clean Grouped Metric Inputs -->
+                <div class="antro-inputs-col">
+                  <div class="metric-group-card">
+                    <h3 class="metric-group-title">Medidas básicas y perímetros <small>Peso, talla y circunferencias</small></h3>
+                    <div class="metric-grid">
+                      <div class="metric-field"><label for="m-peso">Peso actual</label><div class="unit-input"><input id="m-peso" data-bind="antro.pesoActual" type="text" inputmode="decimal" /><span class="unit-tag">kg</span></div></div>
+                      <div class="metric-field"><label for="m-pesoh">Peso habitual</label><div class="unit-input"><input id="m-pesoh" data-bind="antro.pesoHabitual" type="text" inputmode="decimal" /><span class="unit-tag">kg</span></div></div>
+                      <div class="metric-field"><label for="m-talla">Talla</label><div class="unit-input"><input id="m-talla" data-bind="antro.talla" type="text" inputmode="decimal" /><span class="unit-tag">cm</span></div></div>
+                      <div class="metric-field"><label for="m-cintura">Cintura</label><div class="unit-input"><input id="m-cintura" data-bind="antro.cCintura" type="text" inputmode="decimal" /><span class="unit-tag">cm</span></div></div>
+                      <div class="metric-field"><label for="m-cadera">Cadera</label><div class="unit-input"><input id="m-cadera" data-bind="antro.cCadera" type="text" inputmode="decimal" /><span class="unit-tag">cm</span></div></div>
+                      <div class="metric-field"><label for="m-brazorel">Brazo rel.</label><div class="unit-input"><input id="m-brazorel" data-bind="antro.cBrazo" type="text" inputmode="decimal" /><span class="unit-tag">cm</span></div></div>
+                      <div class="metric-field"><label for="m-brazoc">Brazo contr.</label><div class="unit-input"><input id="m-brazoc" data-bind="antro.cBrazoContraido" type="text" inputmode="decimal" /><span class="unit-tag">cm</span></div></div>
+                      <div class="metric-field"><label for="m-muneca">Muñeca</label><div class="unit-input"><input id="m-muneca" data-bind="antro.cMuneca" type="text" inputmode="decimal" /><span class="unit-tag">cm</span></div></div>
+                      <div class="metric-field"><label for="m-cpant">C. Pantorrilla</label><div class="unit-input"><input id="m-cpant" data-bind="antro.cPantorrilla" type="text" inputmode="decimal" /><span class="unit-tag">cm</span></div></div>
+                    </div>
+                  </div>
+
+                  <div class="metric-group-card">
+                    <h3 class="metric-group-title">Pliegues cutáneos ISAK <small>En milímetros (mm)</small></h3>
+                    <div class="metric-grid">
+                      <div class="metric-field"><label for="m-pcb">PCB · Bicipital</label><div class="unit-input"><input id="m-pcb" data-bind="antro.pcb" type="text" inputmode="decimal" /><span class="unit-tag">mm</span></div></div>
+                      <div class="metric-field"><label for="m-pct">PCT · Tricipital</label><div class="unit-input"><input id="m-pct" data-bind="antro.pct" type="text" inputmode="decimal" /><span class="unit-tag">mm</span></div></div>
+                      <div class="metric-field"><label for="m-pcse">PCSE · Subescap.</label><div class="unit-input"><input id="m-pcse" data-bind="antro.pcse" type="text" inputmode="decimal" /><span class="unit-tag">mm</span></div></div>
+                      <div class="metric-field"><label for="m-pcsi">PCSI · Suprailiaco</label><div class="unit-input"><input id="m-pcsi" data-bind="antro.pcsi" type="text" inputmode="decimal" /><span class="unit-tag">mm</span></div></div>
+                      <div class="metric-field"><label for="m-supra">Supraespinal</label><div class="unit-input"><input id="m-supra" data-bind="antro.supraespinal" type="text" inputmode="decimal" /><span class="unit-tag">mm</span></div></div>
+                      <div class="metric-field"><label for="m-abd">Abdominal</label><div class="unit-input"><input id="m-abd" data-bind="antro.abdominal" type="text" inputmode="decimal" /><span class="unit-tag">mm</span></div></div>
+                      <div class="metric-field"><label for="m-muslo">Muslo ant.</label><div class="unit-input"><input id="m-muslo" data-bind="antro.muslo" type="text" inputmode="decimal" /><span class="unit-tag">mm</span></div></div>
+                      <div class="metric-field"><label for="m-pantpl">Pantorrilla med.</label><div class="unit-input"><input id="m-pantpl" data-bind="antro.pantorrillaPl" type="text" inputmode="decimal" /><span class="unit-tag">mm</span></div></div>
+                    </div>
+                  </div>
+
+                  <div class="metric-group-card">
+                    <h3 class="metric-group-title">Diámetros óseos <small>Para Somatocarta Heath-Carter</small></h3>
+                    <div class="metric-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr))">
+                      <div class="metric-field"><label for="m-humero">D. Húmero</label><div class="unit-input"><input id="m-humero" data-bind="antro.dHumero" type="text" inputmode="decimal" /><span class="unit-tag">cm</span></div></div>
+                      <div class="metric-field"><label for="m-femur">D. Fémur</label><div class="unit-input"><input id="m-femur" data-bind="antro.dFemur" type="text" inputmode="decimal" /><span class="unit-tag">cm</span></div></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Column 3: Live KPI Cards -->
+                <div class="antro-kpis-col">
+                  <div class="fat-hero-card">
+                    <div class="fat-hero-label">Composición corporal (% Grasa)</div>
+                    <select data-bind="antro.formulaGrasa" aria-label="Fórmula de grasa">
+                      <option value="durnin">4 pliegues — Durnin &amp; Womersley + Siri</option>
+                      <option value="slaughter2">2 pliegues — Slaughter (PCT + PCSE / Pant.)</option>
+                      <option value="siri2">2 pliegues + Siri — Densidad (Sloan / Durnin 2p)</option>
+                      <option value="petroski">4 pliegues — Petroski + Siri</option>
+                      <option value="faulkner">4 pliegues — Faulkner</option>
+                      <option value="yuhasz">6 pliegues — Yuhasz / Carter (ISAK)</option>
+                      <option value="manual">Manual (% directo / BIA)</option>
+                    </select>
+                    <div id="row-grasa-manual" style="display:none">
+                      <label class="kv-label" for="m-grasa-manual">% Grasa manual</label>
+                      <div class="unit-input" style="margin-top:4px"><input id="m-grasa-manual" data-bind="antro.grasaManual" type="text" inputmode="decimal" /><span class="unit-tag">%</span></div>
+                    </div>
+                    <div class="fat-hero-value" id="fx-composicion">—</div>
+                    <div id="fx-fat-compare"></div>
+                  </div>
+
+                  <div class="kpi-cards-grid">
+                    <div class="mini-kpi-card"><span class="mini-kpi-label">IMC (kg/m²)</span><div class="mini-kpi-val" id="fx-imc">—</div></div>
+                    <div class="mini-kpi-card"><span class="mini-kpi-label">% Peso habitual</span><div class="mini-kpi-val" id="fx-pct-ph">—</div></div>
+                    <div class="mini-kpi-card span-2"><span class="mini-kpi-label">Peso ideal / ajustado</span><div class="mini-kpi-val" id="fx-pi-pa">—</div></div>
+                    <div class="mini-kpi-card"><span class="mini-kpi-label">ICC (Cint./Cad.)</span><div class="mini-kpi-val" id="fx-icc">—</div></div>
+                    <div class="mini-kpi-card"><span class="mini-kpi-label">ICE (Cint./Talla)</span><div class="mini-kpi-val" id="fx-ice">—</div></div>
+                    <div class="mini-kpi-card"><span class="mini-kpi-label">Complexión</span><div class="mini-kpi-val" id="fx-complexion">—</div></div>
+                    <div class="mini-kpi-card"><span class="mini-kpi-label">Sumatoria pliegues</span><div class="mini-kpi-val" id="fx-sum-pliegues">—</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-top:16px">
+                <label class="kv-label" for="antro-interp" style="display:block;margin-bottom:6px">Interpretación antropométrica</label>
+                <textarea id="antro-interp" data-bind="antro.interpretacion" class="modern-textarea" placeholder="Interpreta IMC vs composición corporal, cintura, ICC y pliegues…"></textarea>
+              </div>
+            </div>
+          </details>
+
+          <!-- 2.6 Somatocarta + Evolución -->
+          <details id="sec-evolucion" class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-lavender" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
+                </span>
+                <div class="card-title-group">
+                  <h2 class="card-title">6. Somatocarta Heath-Carter y evolución</h2>
+                  <span class="card-hint">Perfil de biotipo ISAK y curvas de seguimiento por fecha</span>
+                </div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body">
+              <div class="charts-grid">
+                <div class="chart-card">
+                  <div class="chart-head">
+                    <h3 class="chart-title">Somatocarta</h3>
+                    <span class="badge badge-info" id="somato-label">—</span>
+                  </div>
+                  <div class="svg-wrap" id="somato-svg-wrap"></div>
+                  <div class="somato-scores" id="somato-scores"></div>
+                  <div class="somato-help" id="somato-help"></div>
+                </div>
+
+                <div class="chart-card">
+                  <div class="chart-head">
+                    <h3 class="chart-title">Evolución del paciente</h3>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+                      <select id="evo-metric-select" class="tb-select" style="min-height:32px;padding:4px 8px" aria-label="Métrica de evolución">
+                        <option value="peso">Peso (kg)</option>
+                        <option value="pctGrasa">% Grasa</option>
+                        <option value="cintura">Cintura (cm)</option>
+                        <option value="mlg">MLG (kg)</option>
+                      </select>
+                      <button type="button" id="btn-save-snapshot" class="btn btn-sm btn-accent">Guardar medición hoy</button>
+                    </div>
+                  </div>
+                  <div class="svg-wrap" id="evo-svg-wrap"></div>
+                  <div id="evo-delta-bar" style="display:flex;flex-wrap:wrap;gap:6px;font-size:12px"></div>
+                </div>
+              </div>
+
+              <div class="sheet-scroll bordered" style="margin-top:14px" tabindex="0" role="region" aria-label="Historial de mediciones">
+                <table class="grid-table">
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th class="num">Peso</th>
+                      <th class="num">% Grasa</th>
+                      <th class="num">MLG</th>
+                      <th class="num">Cintura</th>
+                      <th class="num">IMC</th>
+                      <th>Nota</th>
+                      <th class="center">×</th>
+                    </tr>
+                  </thead>
+                  <tbody id="history-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+
+          <!-- 2.7 Dieta Habitual y Frecuencia -->
+          <details id="sec-dieta" class="app-card">
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-olive" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 3v18M5 8h14M7 15h10"/></svg>
+                </span>
+                <div class="card-title-group">
+                  <h2 class="card-title">7. Hábitos, dieta habitual y frecuencia</h2>
+                  <span class="card-hint">Alergias, agua, horarios y consumo semanal</span>
+                </div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="kv-grid top-clean">
+                <div class="kv-cell"><label class="kv-label" for="die-num">Comidas/día</label><input id="die-num" data-bind="dieteticos.numComidas" class="cell-input" type="text" /></div>
+                <div class="kv-cell"><label class="kv-label" for="die-entre">¿Entre comidas?</label><input id="die-entre" data-bind="dieteticos.entreComidas" class="cell-input" type="text" /></div>
+                <div class="kv-cell span-2"><label class="kv-label" for="die-alergia">Alergia / intolerancia</label><input id="die-alergia" data-bind="dieteticos.alergias" class="cell-input" type="text" /></div>
+                <div class="kv-cell span-2"><label class="kv-label" for="die-excluidos">Excluidos / aversiones</label><input id="die-excluidos" data-bind="dieteticos.excluidos" class="cell-input" type="text" /></div>
+                <div class="kv-cell"><label class="kv-label" for="die-sal">Sal extra</label><input id="die-sal" data-bind="dieteticos.salExtra" class="cell-input" type="text" /></div>
+                <div class="kv-cell"><label class="kv-label" for="die-grasa">Grasa p/cocinar</label><input id="die-grasa" data-bind="dieteticos.grasaCocinar" class="cell-input" type="text" /></div>
+                <div class="kv-cell"><label class="kv-label" for="die-agua">Agua/día</label><input id="die-agua" data-bind="dieteticos.aguaDia" class="cell-input" type="text" /></div>
+                <div class="kv-cell"><label class="kv-label" for="die-bebidas">Otras bebidas</label><input id="die-bebidas" data-bind="dieteticos.bebidas" class="cell-input" type="text" /></div>
+                <div class="kv-cell"><label class="kv-label" for="die-horarios">¿Horarios fijos?</label><input id="die-horarios" data-bind="dieteticos.horariosEstablecidos" class="cell-input" type="text" /></div>
+                <div class="kv-cell"><label class="kv-label" for="die-metodos">Métodos cocción</label><input id="die-metodos" data-bind="dieteticos.metodos" class="cell-input" type="text" /></div>
+                <div class="kv-cell"><label class="kv-label" for="die-supl">Suplementos</label><input id="die-supl" data-bind="dieteticos.suplementos" class="cell-input" type="text" /></div>
+                <div class="kv-cell"><label class="kv-label" for="die-pant">Horas pantalla</label><input id="die-pant" data-bind="dieteticos.horasPantalla" class="cell-input" type="text" /></div>
+              </div>
+              <div class="prose-section-bar"><span>Dieta habitual</span></div>
+              <div id="dieta-habitual-body" class="meal-log-list"></div>
+              <div class="prose-section-bar"><span>Frecuencia semanal</span></div>
+              <div class="sheet-scroll" tabindex="0" role="region" aria-label="Tabla de frecuencia alimentaria">
+                <table class="grid-table"><thead><tr><th style="width:210px">Grupo</th><th>Tipo</th><th style="width:105px" class="num">Días/sem</th></tr></thead><tbody id="frecuencia-body"></tbody></table>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- ═════════════════════════════════════════════════════════════
+             TAB 3: CÁLCULO (R24 + SMAE + AUTO-SOLVER + METs)
+             ═════════════════════════════════════════════════════════════ -->
+        <section id="sheet-r24" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-r24">
+          <div class="sheet-hero">
+            <div>
+              <h1 class="sheet-title">R24 y cálculo dietético</h1>
+              <div class="sheet-sub">17 grupos oficiales SMAE, ecuaciones energéticas y auto-cuadre de equivalentes</div>
+            </div>
+            <div class="hero-kpi" id="r24-header-kpi"></div>
           </div>
-          <div class="sheet-scroll">
-            <table class="grid-table">
-              <thead><tr><th style="width:20%">Dato</th><th style="width:26%">Valor auto</th><th style="width:20%">Meta</th><th>Detalle personalizado</th></tr></thead>
-              <tbody>
-                <tr><td class="cell-lbl">Nombre</td><td class="cell-fx wrap" id="pf-nombre">—</td><td class="cell-lbl">Objetivo</td><td><input data-bind="plan.objetivo" class="cell-input" type="text" /></td></tr>
-                <tr><td class="cell-lbl">Edad y sexo</td><td class="cell-fx wrap" id="pf-edad-sexo">—</td><td class="cell-lbl">Energía</td><td class="cell-fx wrap" id="pf-energia">—</td></tr>
-                <tr><td class="cell-lbl">Peso / Talla</td><td class="cell-fx wrap" id="pf-peso-talla">—</td><td class="cell-lbl">Tiempos</td><td class="cell-fx wrap" id="pf-tiempos">—</td></tr>
-                <tr><td class="cell-lbl">IMC / ICC</td><td class="cell-fx wrap" id="pf-indices">—</td><td class="cell-lbl">Macros</td><td class="cell-fx wrap" id="pf-macros">—</td></tr>
-                <tr><td class="cell-lbl">Pliegues</td><td class="cell-fx wrap" id="pf-pliegues">—</td><td class="cell-lbl">Hidratación</td><td><input data-bind="plan.hidratacion" class="cell-input" type="text" /></td></tr>
-                <tr><td class="cell-lbl">Actividad</td><td class="cell-fx wrap" id="pf-af">—</td><td class="cell-lbl">Omitidos</td><td><textarea data-bind="plan.omitidos" class="cell-textarea" style="min-height:38px"></textarea></td></tr>
-                <tr><td class="cell-lbl">Folio / Fecha</td><td class="cell-fx wrap" id="pf-folio-fecha">—</td><td class="cell-lbl">Grasas / cocción</td><td><textarea data-bind="plan.grasasCoccion" class="cell-textarea" style="min-height:38px"></textarea></td></tr>
-                <tr><td class="cell-lbl" colspan="2" style="color:var(--muted);font-weight:400;font-size:11.5px">Interacciones fármaco-nutrimento →</td><td class="cell-lbl">Medicamentos</td><td><textarea data-bind="plan.medicamentosCuidado" class="cell-textarea" style="min-height:38px"></textarea></td></tr>
-              </tbody>
-            </table>
+
+          <details class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-amber" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </span>
+                <div class="card-title-group"><h2 class="card-title">1. Recordatorio de 24 horas</h2><span class="card-hint">Registro por tiempos y buscador rápido de alimentos</span></div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div id="r24-qual-body" class="meal-log-list"></div>
+              <form id="r24-adder-form" class="adder-row" autocomplete="off">
+                <div class="adder-field"><label for="add-tiempo">Tiempo</label><select id="add-tiempo"><option value="0">Desayuno</option><option value="1">Colación Matutina</option><option value="2">Comida</option><option value="3">Colación Vespertina</option><option value="4">Cena</option></select></div>
+                <div class="adder-field"><label for="add-alimento">Alimento rápido</label><input id="add-alimento" type="text" list="smae-food-list" placeholder="Tortilla, pollo, plátano…" required /><datalist id="smae-food-list"></datalist></div>
+                <div class="adder-field"><label for="add-grupo">Grupo SMAE</label><select id="add-grupo"></select></div>
+                <div class="adder-field"><label for="add-eq">Eq.</label><input id="add-eq" type="text" inputmode="decimal" value="1" required /></div>
+                <div class="adder-submit"><button type="submit" class="btn btn-accent" style="width:100%;border-radius:9px;min-height:38px">+ Sumar</button></div>
+              </form>
+            </div>
+          </details>
+
+          <details class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-olive" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                </span>
+                <div class="card-title-group"><h2 class="card-title">2. Cuantificación SMAE y adecuación del R24</h2><span class="card-hint">Totales automáticos y resumen 4-4-9</span></div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="card-action-bar">
+                <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;color:var(--ink-secondary);font-weight:500">
+                  <input type="checkbox" id="toggle-r24-only-used" style="accent-color:var(--accent)" />
+                  Mostrar solo grupos &gt; 0
+                </label>
+              </div>
+              <div class="sheet-scroll" tabindex="0" role="region" aria-label="Tabla de cuantificación SMAE del R24">
+                <table class="grid-table freeze-first">
+                  <thead><tr><th>Grupo SMAE</th><th style="min-width:175px">Alimentos del R24</th><th style="width:76px" class="num">Eq.</th><th style="width:84px" class="num">Kcal</th><th style="width:74px" class="num">P (g)</th><th style="width:74px" class="num">L (g)</th><th style="width:74px" class="num">HC (g)</th></tr></thead>
+                  <tbody id="r24-smae-body"></tbody>
+                  <tfoot id="r24-smae-foot"></tfoot>
+                </table>
+              </div>
+              <div class="prose-section-bar"><span>Resumen 4-4-9 vs meta</span></div>
+              <div class="sheet-scroll" tabindex="0" role="region" aria-label="Resumen de macronutrientes R24">
+                <table class="grid-table">
+                  <thead><tr><th>Macro</th><th class="num">Gramos</th><th class="num">g/kg</th><th class="num">Kcal</th><th class="num">% VET</th><th class="num">% Adec.</th></tr></thead>
+                  <tbody id="r24-summary-body"></tbody>
+                </table>
+              </div>
+              <div class="prose-box">
+                <div class="prose-box-head"><span>Diagnóstico del R24</span><button type="button" id="btn-gen-r24-dx" class="btn btn-sm btn-soft">Autogenerar</button></div>
+                <textarea data-bind="r24.diagnostico" class="modern-textarea"></textarea>
+              </div>
+            </div>
+          </details>
+
+          <details class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-sky" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>
+                </span>
+                <div class="card-title-group"><h2 class="card-title">3. Requerimiento energético (GEB / GET)</h2><span class="card-hint">Suma opcional de gasto calórico de tu rutina (METs)</span></div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="toolbar-strip">
+                <div class="toolbar-field"><label for="req-ecuacion">Ecuación:</label><select id="req-ecuacion" data-bind="req.ecuacion" class="tb-select"><option value="mifflin">Mifflin-St Jeor (1990)</option><option value="valencia">Valencia (2004 — México)</option><option value="harris">Harris-Benedict (1984)</option><option value="oms">OMS / FAO / UNU (1985)</option><option value="katch">Katch-McArdle (MLG)</option></select></div>
+                <div class="toolbar-field"><label for="req-peso-usar">Peso:</label><select id="req-peso-usar" data-bind="req.pesoUsar" class="tb-select"><option value="actual">Actual</option><option value="ideal">Ideal</option><option value="ajustado">Ajustado</option></select></div>
+                <div class="toolbar-field"><label for="req-metodo">Método:</label><select id="req-metodo" data-bind="req.metodo" class="tb-select"><option value="suma">Suma % (ETA+AF)</option><option value="factor">Factor (FA×FE+ETA)</option></select></div>
+                <div class="toolbar-field"><label for="req-eta">ETA%:</label><input id="req-eta" data-bind="req.etaPct" class="tb-input short" type="text" inputmode="decimal" /></div>
+                <div class="toolbar-field" id="wrap-af-pct"><label for="req-af-pct">AF%:</label><input id="req-af-pct" data-bind="req.afPct" class="tb-input short" type="text" inputmode="decimal" /></div>
+                <div class="toolbar-field" id="wrap-fa" style="display:none"><label for="req-fa">FA:</label><input id="req-fa" data-bind="req.fa" class="tb-input short" type="text" inputmode="decimal" /></div>
+                <div class="toolbar-field" id="wrap-fe" style="display:none"><label for="req-fe">FE:</label><input id="req-fe" data-bind="req.fe" class="tb-input short" type="text" inputmode="decimal" /></div>
+                <div class="toolbar-field"><label for="req-ajuste">Ajuste:</label><input id="req-ajuste" data-bind="req.ajusteKcal" class="tb-input short" type="text" inputmode="decimal" /></div>
+                <div class="toolbar-field"><label for="req-meta">Meta VET:</label><input id="req-meta" data-bind="req.metaKcal" class="tb-input short" type="text" inputmode="decimal" placeholder="Auto" /><button type="button" id="btn-round-get" class="btn btn-sm">Redondear</button></div>
+                <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--accent);font-weight:600;font-size:12px">
+                  <input type="checkbox" id="chk-sumar-entreno" style="accent-color:var(--accent)" />
+                  Sumar promedio diario de rutina (METs)
+                </label>
+              </div>
+              <div class="sheet-scroll" tabindex="0" role="region" aria-label="Cálculo de gasto energético">
+                <table class="grid-table"><thead><tr><th style="width:27%">Parámetro</th><th>Fórmula</th><th style="width:140px" class="num">Resultado</th></tr></thead><tbody id="energy-table-body"></tbody></table>
+              </div>
+              <div class="formula-strip" id="energy-compare-strip"></div>
+              <div class="prose-box">
+                <div class="prose-box-head"><span>Justificación</span><button type="button" id="btn-gen-req-just" class="btn btn-sm btn-soft">Autogenerar</button></div>
+                <textarea data-bind="req.justificacion" class="modern-textarea"></textarea>
+              </div>
+            </div>
+          </details>
+
+          <details class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-lavender" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9h9Z"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>
+                </span>
+                <div class="card-title-group"><h2 class="card-title">4. Dietosintético y tiempos de comida</h2><span class="card-hint">Macros objetivo y fraccionamiento por horario</span></div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="card-action-bar">
+                <span style="color:var(--muted)">Atajos de macros:</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-sm" data-macro-preset="55,25,20">55/25/20</button>
+                  <button type="button" class="btn btn-sm" data-macro-preset="50,25,25">50/25/25</button>
+                  <button type="button" class="btn btn-sm" data-macro-preset="45,25,30">45/25/30</button>
+                  <button type="button" class="btn btn-sm" data-macro-preset="40,30,30">40/30/30</button>
+                </div>
+              </div>
+              <div class="sheet-scroll" tabindex="0" role="region" aria-label="Tabla dietosintética">
+                <table class="grid-table"><thead><tr><th>Macro</th><th style="width:110px" class="num">%</th><th style="width:125px" class="num">Kcal</th><th style="width:120px" class="num">Gramos</th><th style="width:100px" class="num">g/kg</th></tr></thead><tbody id="dietosintetico-body"></tbody></table>
+              </div>
+              <div class="prose-box"><div class="prose-box-head"><span>Justificación de macros</span><button type="button" id="btn-gen-macro-just" class="btn btn-sm btn-soft">Autogenerar</button></div><textarea data-bind="req.justMacros" class="modern-textarea"></textarea></div>
+              <div class="prose-section-bar"><span>Distribución por tiempos de comida (0% omite un tiempo)</span></div>
+              <div class="sheet-scroll" tabindex="0" role="region" aria-label="Distribución por tiempos de comida">
+                <table class="grid-table freeze-first"><thead><tr><th>Tiempo</th><th style="width:156px">Horario</th><th style="width:80px" class="num">%</th><th style="width:94px" class="num">Kcal</th><th style="width:84px" class="num">HC (g)</th><th style="width:84px" class="num">P (g)</th><th style="width:84px" class="num">L (g)</th></tr></thead><tbody id="tiempos-body"></tbody><tfoot id="tiempos-foot"></tfoot></table>
+              </div>
+              <div class="prose-box"><div class="prose-box-head"><span>Justificación de tiempos</span></div><textarea data-bind="req.justTiempos" class="modern-textarea"></textarea></div>
+            </div>
+          </details>
+
+          <details class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-mint" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                </span>
+                <div class="card-title-group"><h2 class="card-title">5. Matriz de equivalentes SMAE por tiempo</h2><span class="card-hint">Cuadra automáticamente tus raciones en 1 toque</span></div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="card-action-bar">
+                <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;color:var(--ink-secondary);font-weight:500">
+                  <input type="checkbox" id="toggle-dist-only-used" style="accent-color:var(--accent)" />
+                  Mostrar solo grupos &gt; 0
+                </label>
+                <button type="button" id="btn-auto-smae" class="btn btn-sm btn-accent">Auto-cuadrar equivalentes SMAE</button>
+              </div>
+              <div class="sheet-scroll" tabindex="0" role="region" aria-label="Matriz de distribución SMAE por tiempo">
+                <table class="grid-table freeze-first">
+                  <thead><tr><th>Grupo SMAE</th><th style="width:68px" class="num">Total</th><th style="width:74px" class="num">Desay.</th><th style="width:74px" class="num">Col. M.</th><th style="width:74px" class="num">Comida</th><th style="width:74px" class="num">Col. V.</th><th style="width:74px" class="num">Cena</th><th style="width:72px" class="num">Kcal</th><th style="width:62px" class="num">P</th><th style="width:62px" class="num">L</th><th style="width:62px" class="num">HC</th></tr></thead>
+                  <tbody id="dist-smae-body"></tbody>
+                  <tfoot id="dist-smae-foot"></tfoot>
+                </table>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- ═════════════════════════════════════════════════════════════
+             TAB 4: MENÚ, RECETARIO, PLANTILLAS, SUPLEMENTACIÓN
+             ═════════════════════════════════════════════════════════════ -->
+        <section id="sheet-menu" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-menu">
+          <div class="sheet-hero">
+            <div>
+              <h1 class="sheet-title">Menú, recetas y suplementos</h1>
+              <div class="sheet-sub">Plantillas de 7 días, recetario propio y lista de intercambios</div>
+            </div>
+            <button type="button" class="btn btn-soft" data-open-export-mode="integral">Exportar Plan Integral (.docx)</button>
           </div>
-          <div class="prose-box-head" style="border-top:1px solid var(--grid)"><span>Recomendaciones prácticas</span><button type="button" id="btn-add-rec" class="btn btn-sm">+ Agregar</button></div>
-          <div class="sheet-scroll"><table class="grid-table"><thead><tr><th style="width:40px" class="center">#</th><th style="width:180px">Tema</th><th>Indicación</th><th style="width:42px" class="center">×</th></tr></thead><tbody id="recs-body"></tbody></table></div>
-        </div>
-      </details>
 
-      <!-- Menú 7 días -->
-      <div class="sheet-hero" style="padding-top:6px">
-        <h2 class="card-title" style="font-size:16px">Menú semanal (Lunes a Domingo)</h2>
-        <div class="day-tabs" id="day-tabs" role="group" aria-label="Filtrar día"></div>
-      </div>
-      <div id="menu-days-container"></div>
-    </section>
+          <!-- Plantillas 7 días -->
+          <details class="app-card">
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-olive" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
+                </span>
+                <div class="card-title-group"><h2 class="card-title">Plantillas de plan rápido</h2><span class="card-hint">Aplica una base de 7 días o guarda el menú actual</span></div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="tray-body">
+              <div class="tpl-grid" id="diet-tpl-grid"></div>
+              <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" id="btn-save-diet-tpl" class="btn btn-sm">+ Guardar menú actual como plantilla</button>
+              </div>
+            </div>
+          </details>
 
-    <!-- ═════════════════════════════════════════════════════════════════
-         TAB 5: ENTRENO (Rutinas, Biblioteca 45+ ejercicios, METs e Intercambio)
-         ═════════════════════════════════════════════════════════════════ -->
-    <section id="sheet-entreno" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-entreno">
-      <div class="sheet-hero">
-        <div>
-          <h1 class="sheet-title">Entrenamiento y gasto METs</h1>
-          <div class="sheet-sub">Armador de rutinas con cálculo de calorías, intercambio de ejercicios y guía de técnica</div>
-        </div>
-        <div class="hero-kpi" id="workout-kpi-bar"></div>
-      </div>
+          <!-- Recetario Interactivo -->
+          <details class="app-card">
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-coral" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                </span>
+                <div class="card-title-group"><h2 class="card-title">Recetario y “Mis recetas”</h2><span class="card-hint">Busca entre 24+ recetas o crea las tuyas e insértalas en cualquier día</span></div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="toolbar-strip">
+                <input id="rec-search" type="search" class="tb-input" style="flex:1 1 180px" placeholder="Buscar receta (ej. pollo, avena, salmón)…" />
+                <select id="rec-cat" class="tb-select"><option value="">Todas</option><option value="Desayuno">Desayuno</option><option value="Colación">Colación</option><option value="Comida">Comida</option><option value="Cena">Cena</option></select>
+                <select id="rec-target-day" class="tb-select" aria-label="Día destino"><option value="0">→ Lunes</option><option value="1">→ Martes</option><option value="2">→ Miércoles</option><option value="3">→ Jueves</option><option value="4">→ Viernes</option><option value="5">→ Sábado</option><option value="6">→ Domingo</option></select>
+                <select id="rec-target-meal" class="tb-select" aria-label="Tiempo destino"><option value="0">Desayuno</option><option value="1">Col. Matutina</option><option value="2">Comida</option><option value="3">Col. Vespertina</option><option value="4">Cena</option></select>
+              </div>
+              <div class="tray-body">
+                <div class="recipes-grid" id="recipes-grid"></div>
+                <details style="margin-top:14px;border:1px solid var(--border);border-radius:12px;padding:10px 14px;background:var(--surface)">
+                  <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--accent)">+ Crear receta personalizada en “Mis recetas”</summary>
+                  <form id="custom-recipe-form" class="adder-row" style="border:none;padding:12px 0 2px;background:transparent">
+                    <div class="adder-field"><label for="cr-nom">Nombre</label><input id="cr-nom" required placeholder="Ej. Tacos de pescado" /></div>
+                    <div class="adder-field"><label for="cr-cat">Categoría</label><select id="cr-cat"><option>Desayuno</option><option>Colación</option><option>Comida</option><option>Cena</option></select></div>
+                    <div class="adder-field"><label for="cr-kcal">Kcal</label><input id="cr-kcal" inputmode="decimal" placeholder="420" /></div>
+                    <div class="adder-field"><label for="cr-ing">Ingredientes</label><input id="cr-ing" required placeholder="Medidas caseras…" /></div>
+                    <div class="adder-submit"><button type="submit" class="btn btn-accent" style="width:100%;border-radius:9px">Guardar</button></div>
+                  </form>
+                </details>
+              </div>
+            </div>
+          </details>
 
-      <!-- Configuración general de entreno -->
-      <div class="app-card theme-teal">
-        <div class="kv-grid top-clean">
-          <div class="kv-cell"><label class="kv-label" for="wk-obj">Objetivo del entreno</label><input id="wk-obj" data-bind="workout.objetivo" class="cell-input" type="text" placeholder="Recomposición / Fuerza" /></div>
-          <div class="kv-cell"><label class="kv-label" for="wk-lvl">Nivel</label><select id="wk-lvl" data-bind="workout.nivel" class="cell-select"><option>Principiante</option><option>Intermedio</option><option>Intermedio / Avanzado</option><option>Avanzado</option></select></div>
-          <div class="kv-cell span-2"><label class="kv-label" for="wk-pasos">Meta diaria de pasos (NEAT)</label><input id="wk-pasos" data-bind="workout.pasosMeta" class="cell-input" type="text" placeholder="8,000–10,000 pasos/día" /></div>
-          <div class="kv-cell span-4"><label class="kv-label" for="wk-notas">Indicaciones generales</label><textarea id="wk-notas" data-bind="workout.notasGenerales" class="cell-textarea" style="min-height:42px"></textarea></div>
-        </div>
-      </div>
+          <!-- Suplementación -->
+          <details class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-lavender" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+                </span>
+                <div class="card-title-group"><h2 class="card-title">Protocolo de suplementación</h2><span class="card-hint">Catálogo clínico/deportivo con dosis, horario e indicación</span></div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="toolbar-strip">
+                <select id="sup-catalog-pick" class="tb-select" style="flex:1 1 200px"></select>
+                <button type="button" id="btn-add-sup-from-cat" class="btn btn-sm btn-accent">+ Agregar del catálogo</button>
+                <button type="button" id="btn-add-sup-blank" class="btn btn-sm">+ Manual</button>
+              </div>
+              <div class="sheet-scroll" tabindex="0" role="region" aria-label="Tabla de suplementos">
+                <table class="grid-table">
+                  <thead><tr><th style="width:24%">Suplemento</th><th style="width:22%">Dosis</th><th style="width:24%">Horario</th><th>Indicación</th><th style="width:46px" class="center">×</th></tr></thead>
+                  <tbody id="sup-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </details>
 
-      <!-- Plantillas de rutina -->
-      <details class="app-card theme-terracotta" open>
-        <summary>
-          <div class="card-title-group"><h2 class="card-title">Plantillas de rutina (1 clic)</h2><span class="card-hint">Full Body, Torso/Pierna, Push/Pull/Legs, En Casa o Cardio + Core</span></div>
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="card-body">
-          <div class="tpl-grid" id="workout-tpl-grid"></div>
-          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--grid);display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" id="btn-save-workout-tpl" class="btn btn-sm">+ Guardar rutina actual como plantilla</button>
-            <button type="button" id="btn-add-session" class="btn btn-sm btn-accent">+ Agregar día de entreno</button>
+          <!-- Ficha del Plan & Recomendaciones (Modern summary tiles, NO Excel table!) -->
+          <details class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-mint" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </span>
+                <div class="card-title-group"><h2 class="card-title">Ficha del plan y recomendaciones</h2><span class="card-hint">Sincronizada automáticamente con el expediente</span></div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="card-action-bar">
+                <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;color:var(--ink-secondary);font-weight:500">
+                  <input type="checkbox" id="chk-incluir-intercambios" style="accent-color:var(--accent)" />
+                  Incluir tabla de intercambios SMAE al exportar
+                </label>
+              </div>
+              <div class="plan-summary-strip">
+                <div class="summary-tile"><span>Nombre</span><strong id="pf-nombre">—</strong></div>
+                <div class="summary-tile"><span>Edad y sexo</span><strong id="pf-edad-sexo">—</strong></div>
+                <div class="summary-tile"><span>Peso / Talla</span><strong id="pf-peso-talla">—</strong></div>
+                <div class="summary-tile"><span>IMC / ICC</span><strong id="pf-indices">—</strong></div>
+                <div class="summary-tile"><span>Pliegues</span><strong id="pf-pliegues">—</strong></div>
+                <div class="summary-tile"><span>Actividad</span><strong id="pf-af">—</strong></div>
+                <div class="summary-tile"><span>Folio / Fecha</span><strong id="pf-folio-fecha">—</strong></div>
+                <div class="summary-tile"><span>Energía meta</span><strong id="pf-energia">—</strong></div>
+                <div class="summary-tile"><span>Tiempos</span><strong id="pf-tiempos">—</strong></div>
+                <div class="summary-tile" style="grid-column: span 2"><span>Macros</span><strong id="pf-macros">—</strong></div>
+              </div>
+              <div class="kv-grid top-clean">
+                <div class="kv-cell span-2"><label class="kv-label" for="pl-obj">Objetivo del plan</label><input id="pl-obj" data-bind="plan.objetivo" class="cell-input" type="text" /></div>
+                <div class="kv-cell span-2"><label class="kv-label" for="pl-hid">Hidratación</label><input id="pl-hid" data-bind="plan.hidratacion" class="cell-input" type="text" /></div>
+                <div class="kv-cell span-2"><label class="kv-label" for="pl-omit">Alimentos omitidos</label><textarea id="pl-omit" data-bind="plan.omitidos" class="cell-textarea" style="min-height:48px"></textarea></div>
+                <div class="kv-cell span-2"><label class="kv-label" for="pl-grasas">Grasas / cocción</label><textarea id="pl-grasas" data-bind="plan.grasasCoccion" class="cell-textarea" style="min-height:48px"></textarea></div>
+                <div class="kv-cell span-4"><label class="kv-label" for="pl-meds">Interacciones fármaco-nutrimento / medicamentos</label><textarea id="pl-meds" data-bind="plan.medicamentosCuidado" class="cell-textarea" style="min-height:48px"></textarea></div>
+              </div>
+              <div class="prose-section-bar"><span>Recomendaciones prácticas</span><button type="button" id="btn-add-rec" class="btn btn-sm btn-soft">+ Agregar</button></div>
+              <div class="sheet-scroll" tabindex="0" role="region" aria-label="Tabla de recomendaciones">
+                <table class="grid-table"><thead><tr><th style="width:42px" class="center">#</th><th style="width:190px">Tema</th><th>Indicación</th><th style="width:46px" class="center">×</th></tr></thead><tbody id="recs-body"></tbody></table>
+              </div>
+            </div>
+          </details>
+
+          <!-- Menú 7 días -->
+          <div class="sheet-hero" style="margin-top:8px">
+            <h2 class="card-title" style="font-size:17px">Menú semanal (Lunes a Domingo)</h2>
+            <div class="day-tabs" id="day-tabs" role="group" aria-label="Filtrar día"></div>
           </div>
-        </div>
-      </details>
+          <div id="menu-days-container"></div>
+        </section>
 
-      <!-- Sesiones -->
-      <div id="sessions-container"></div>
-    </section>
-
-    <!-- ═════════════════════════════════════════════════════════════════
-         TAB 6: SOAP & PES
-         ═════════════════════════════════════════════════════════════════ -->
-    <section id="sheet-soap" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-soap">
-      <div class="sheet-hero">
-        <div>
-          <h1 class="sheet-title">PES y nota nutricia SOAP</h1>
-          <div class="sheet-sub">Redacción integrada con antropometría, R24, entreno y suplementación</div>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px">
-          <button type="button" id="btn-copy-soap" class="btn">Copiar SOAP</button>
-          <button type="button" id="btn-gen-soap" class="btn btn-accent">Redactar desde expediente</button>
-        </div>
-      </div>
-
-      <div class="app-card theme-plum">
-        <div class="card-action-bar">
-          <strong style="font-size:14px;color:var(--ink)">Diagnósticos nutricionales (PES)</strong>
-          <div style="display:flex;flex-wrap:wrap;gap:6px">
-            <button type="button" id="btn-suggest-pes" class="btn btn-sm btn-soft">Sugerir automático</button>
-            <button type="button" id="btn-add-pes" class="btn btn-sm">+ Agregar PES</button>
+        <!-- ═════════════════════════════════════════════════════════════
+             TAB 5: ENTRENO (Rutinas, METs e Intercambio)
+             ═════════════════════════════════════════════════════════════ -->
+        <section id="sheet-entreno" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-entreno">
+          <div class="sheet-hero">
+            <div>
+              <h1 class="sheet-title">Entrenamiento y gasto METs</h1>
+              <div class="sheet-sub">Armador de rutinas con cálculo de calorías, intercambio de ejercicios y guía de técnica</div>
+            </div>
+            <div class="hero-kpi" id="workout-kpi-bar"></div>
           </div>
-        </div>
-        <div class="card-body" id="pes-container"></div>
-      </div>
 
-      <div class="app-card theme-sage">
-        <div class="card-action-bar"><strong style="font-size:14px;color:var(--ink)">Nota nutricia (S · O · A · P)</strong></div>
-        <div class="sheet-scroll">
-          <table class="grid-table">
-            <tbody>
-              <tr><td class="soap-letter">S<span class="soap-sub">Subjetivo</span></td><td><textarea id="soap-s" data-bind="soap.s" class="cell-textarea soap-area"></textarea></td></tr>
-              <tr><td class="soap-letter">O<span class="soap-sub">Objetivo</span></td><td><textarea id="soap-o" data-bind="soap.o" class="cell-textarea soap-area"></textarea></td></tr>
-              <tr><td class="soap-letter">A<span class="soap-sub">Análisis</span></td><td><textarea id="soap-a" data-bind="soap.a" class="cell-textarea soap-area"></textarea></td></tr>
-              <tr><td class="soap-letter">P<span class="soap-sub">Plan</span></td><td><textarea id="soap-p" data-bind="soap.p" class="cell-textarea soap-area"></textarea></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+          <div class="app-card">
+            <div class="kv-grid top-clean">
+              <div class="kv-cell span-2"><label class="kv-label" for="wk-obj">Objetivo del entreno</label><input id="wk-obj" data-bind="workout.objetivo" class="cell-input" type="text" placeholder="Recomposición / Fuerza" /></div>
+              <div class="kv-cell"><label class="kv-label" for="wk-lvl">Nivel</label><select id="wk-lvl" data-bind="workout.nivel" class="cell-select"><option>Principiante</option><option>Intermedio</option><option>Intermedio / Avanzado</option><option>Avanzado</option></select></div>
+              <div class="kv-cell"><label class="kv-label" for="wk-pasos">Meta diaria de pasos (NEAT)</label><input id="wk-pasos" data-bind="workout.pasosMeta" class="cell-input" type="text" placeholder="8,000–10,000 pasos/día" /></div>
+              <div class="kv-cell span-4"><label class="kv-label" for="wk-notas">Indicaciones generales</label><textarea id="wk-notas" data-bind="workout.notasGenerales" class="cell-textarea" style="min-height:48px"></textarea></div>
+            </div>
+          </div>
 
-  </main>
+          <details class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-sky" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
+                </span>
+                <div class="card-title-group"><h2 class="card-title">Plantillas de rutina (1 clic)</h2><span class="card-hint">Full Body, Torso/Pierna, Push/Pull/Legs, En Casa o Cardio + Core</span></div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="tray-body">
+              <div class="tpl-grid" id="workout-tpl-grid"></div>
+              <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" id="btn-save-workout-tpl" class="btn btn-sm">+ Guardar rutina actual como plantilla</button>
+                <button type="button" id="btn-add-session" class="btn btn-sm btn-accent">+ Agregar día de entreno</button>
+              </div>
+            </div>
+          </details>
+
+          <div id="sessions-container"></div>
+        </section>
+
+        <!-- ═════════════════════════════════════════════════════════════
+             TAB 6: SOAP & PES (Modern 2×2 Cards)
+             ═════════════════════════════════════════════════════════════ -->
+        <section id="sheet-soap" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-soap">
+          <div class="sheet-hero">
+            <div>
+              <h1 class="sheet-title">PES y nota nutricia SOAP</h1>
+              <div class="sheet-sub">Redacción integrada con antropometría, R24, entreno y suplementación</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button type="button" id="btn-copy-soap" class="btn">Copiar SOAP</button>
+              <button type="button" id="btn-gen-soap" class="btn btn-accent">Redactar desde expediente</button>
+            </div>
+          </div>
+
+          <div class="app-card">
+            <div class="card-action-bar">
+              <div class="summary-left">
+                <span class="card-icon-tile tile-lavender" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </span>
+                <strong style="font-size:14.5px;color:var(--ink)">Diagnósticos nutricionales (PES)</strong>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <button type="button" id="btn-suggest-pes" class="btn btn-sm btn-soft">Sugerir automático</button>
+                <button type="button" id="btn-add-pes" class="btn btn-sm">+ Agregar PES</button>
+              </div>
+            </div>
+            <div class="card-body" id="pes-container"></div>
+          </div>
+
+          <div class="soap-cards-grid">
+            <div class="soap-card">
+              <div class="soap-card-head">
+                <span class="soap-letter-tile tile-mint">S</span>
+                <div><strong>Subjetivo</strong><span>Motivo, síntomas y percepción del paciente</span></div>
+              </div>
+              <textarea id="soap-s" data-bind="soap.s" class="modern-textarea soap-area" placeholder="Refiere…"></textarea>
+            </div>
+            <div class="soap-card">
+              <div class="soap-card-head">
+                <span class="soap-letter-tile tile-sky">O</span>
+                <div><strong>Objetivo</strong><span>Antropometría, bioquímicos, vitales y R24</span></div>
+              </div>
+              <textarea id="soap-o" data-bind="soap.o" class="modern-textarea soap-area" placeholder="Datos medibles…"></textarea>
+            </div>
+            <div class="soap-card">
+              <div class="soap-card-head">
+                <span class="soap-letter-tile tile-amber">A</span>
+                <div><strong>Análisis</strong><span>Interpretación clínica y diagnósticos PES</span></div>
+              </div>
+              <textarea id="soap-a" data-bind="soap.a" class="modern-textarea soap-area" placeholder="Evaluación integral…"></textarea>
+            </div>
+            <div class="soap-card">
+              <div class="soap-card-head">
+                <span class="soap-letter-tile tile-lavender">P</span>
+                <div><strong>Plan</strong><span>Metas kcal/macros, menú, entreno y seguimiento</span></div>
+              </div>
+              <textarea id="soap-p" data-bind="soap.p" class="modern-textarea soap-area" placeholder="Plan de intervención…"></textarea>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
 
   <div id="print-view" aria-hidden="true"></div>
 
@@ -876,13 +1205,13 @@
   <dialog id="px-dialog" class="sheet-dialog" aria-labelledby="px-dialog-title">
     <div class="dialog-handle" aria-hidden="true"></div>
     <div class="dialog-head">
-      <h2 id="px-dialog-title">Tus pacientes</h2>
+      <h2 id="px-dialog-title">Directorio de pacientes</h2>
       <button type="button" id="btn-close-px-dialog" class="btn btn-sm">Cerrar</button>
     </div>
     <div class="dialog-body">
       <div class="storage-note"><span class="save-dot" aria-hidden="true"></span><span id="storage-status-text">Guardado local activo.</span></div>
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-        <input id="px-search" type="search" placeholder="Buscar paciente…" style="flex:1 1 190px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:14px" />
+        <input id="px-search" type="search" class="modern-input" style="flex:1 1 190px;min-height:40px" placeholder="Buscar paciente…" />
         <button type="button" id="btn-dialog-new" class="btn btn-accent">+ Nuevo</button>
       </div>
       <div id="px-directory-list"></div>
@@ -943,7 +1272,7 @@
           <h2 id="ai-dialog-title">Asistente NutriIA</h2>
           <span id="ai-mode-badge" class="ai-mode-badge">Modo local</span>
         </div>
-        <div id="ai-mode-sub" style="font-size:11.5px;color:#6E5120">Copiloto local de consulta, pliegues, SMAE e interfaz</div>
+        <div id="ai-mode-sub" style="font-size:11.5px;color:var(--muted)">Copiloto local de consulta, pliegues, SMAE e interfaz</div>
       </div>
       <button type="button" id="btn-close-ai-dialog" class="btn btn-sm">Cerrar</button>
     </div>
@@ -968,7 +1297,7 @@
 
       <details class="ai-key-box" id="ai-key-box">
         <summary>Conexión IA opcional (Gemini API Key personal)</summary>
-        <p style="margin:6px 0 8px;color:var(--muted);line-height:1.38">Todo lo clínico funciona 100% gratis y sin clave. Con tu llave de <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#2E5744;font-weight:700">Google AI Studio</a> activas chat abierto con Gemini usando solo datos anonimizados (sin nombre ni teléfono).</p>
+        <p style="margin:6px 0 8px;color:var(--muted);line-height:1.38">Todo lo clínico funciona 100% gratis y sin clave. Con tu llave de <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Google AI Studio</a> activas chat abierto con Gemini usando solo datos anonimizados (sin nombre ni teléfono).</p>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <input id="ai-gemini-key" type="password" class="tb-input" style="flex:1 1 180px" placeholder="AIza…" autocomplete="off" />
           <button type="button" id="ai-save-key" class="btn btn-sm btn-soft">Guardar</button>

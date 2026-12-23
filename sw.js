@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nutriia-v3.1';
+const CACHE_NAME = 'nutriia-v4.0';
 const APP_ASSETS = [
   './',
   './index.html',

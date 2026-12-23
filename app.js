@@ -79,18 +79,20 @@ function currentPx() {
 }
 
 function setSaveVisual(state) {
-  const dot = document.getElementById('save-dot');
-  if (dot) {
+  ['save-dot', 'mobile-save-dot'].forEach((id) => {
+    const dot = document.getElementById(id);
+    if (!dot) return;
     dot.classList.remove('saving', 'warn');
     if (state === 'saving') dot.classList.add('saving');
     else if (state === 'warn') dot.classList.add('warn');
-  }
+  });
   const sub = document.getElementById('pill-px-sub');
   if (sub) {
     const px = currentPx();
-    const age = px && px.id.edad ? `${px.id.edad}a · ` : '';
-    const goal = px && px.id.objetivoTag ? `${px.id.objetivoTag} · ` : '';
-    sub.textContent = state === 'saving' ? `${age}Guardando…` : (state === 'warn' ? `${age}Respalda en .json` : `${age}${goal}Guardado`);
+    const sex = px && px.id.sexo === 'M' ? 'H' : 'M';
+    const age = px && px.id.edad ? `${sex} · ${px.id.edad} años` : '';
+    const stateTxt = state === 'saving' ? 'Guardando…' : (state === 'warn' ? 'Respalda .json' : 'Guardado');
+    sub.textContent = [age, stateTxt].filter(Boolean).join(' · ');
   }
 }
 
@@ -158,10 +160,44 @@ function triggerDownloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+function patientInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'PX';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+function goalTileClass(goalTag) {
+  const g = String(goalTag || '').toLowerCase();
+  if (g.includes('pérdida') || g.includes('perdida')) return 'tile-coral';
+  if (g.includes('hipertrofia')) return 'tile-sky';
+  if (g.includes('rendimiento')) return 'tile-amber';
+  if (g.includes('clínico') || g.includes('clinico') || g.includes('salud')) return 'tile-lavender';
+  return 'tile-mint';
+}
+
+function mealTileClass(idx) {
+  return ['tile-amber', 'tile-mint', 'tile-coral', 'tile-olive', 'tile-lavender'][idx] || 'tile-mint';
+}
+
 function updatePatientPill() {
   const px = currentPx();
-  document.getElementById('pill-px-name').textContent = (px && px.id.nombre && px.id.nombre.trim()) || 'Paciente nuevo';
-  document.getElementById('px-count').textContent = String(appState.patients.length);
+  const displayName = (px && px.id.nombre && px.id.nombre.trim()) || 'Paciente nuevo';
+  const countTxt = String(appState.patients.length);
+  const pillName = document.getElementById('pill-px-name');
+  if (pillName) pillName.textContent = displayName;
+  const pxCount = document.getElementById('px-count');
+  if (pxCount) pxCount.textContent = countTxt;
+  const mobName = document.getElementById('mobile-px-name');
+  if (mobName) mobName.textContent = displayName;
+  const mobCount = document.getElementById('mobile-px-count');
+  if (mobCount) mobCount.textContent = countTxt;
+  const avatar = document.getElementById('sidebar-px-avatar');
+  if (avatar) avatar.textContent = patientInitials(px && px.id.nombre);
+  const folio = document.getElementById('sidebar-folio');
+  if (folio) folio.textContent = (px && px.id.folio && px.id.folio.trim()) || 'HCN';
+  const sideGoal = document.getElementById('side-fact-goal');
+  if (sideGoal) sideGoal.textContent = (px && px.id.objetivoTag) || 'General';
   setSaveVisual('saved');
 }
 
@@ -182,7 +218,7 @@ function syncBoundInputs(px) {
 function renderHome() {
   const prof = appState.profile || defaultProfile();
   document.getElementById('home-title').textContent = prof.consultorio || 'NutriIA';
-  document.getElementById('home-subtitle').textContent = [prof.nombre, prof.especialidad].filter(Boolean).join(' · ') || 'Tu suite personal de nutrición clínica, menús y entrenamiento';
+  document.getElementById('home-subtitle').textContent = [prof.nombre, prof.especialidad].filter(Boolean).join(' · ') || 'Plataforma clínica de nutrición, evaluación antropométrica y entrenamiento';
 
   const totalPx = appState.patients.length;
   const totalRec = RECIPE_CATALOG.length + (appState.customRecipes || []).length;
@@ -190,10 +226,22 @@ function renderHome() {
   const upcoming = (appState.appointments || []).filter((a) => a.fecha >= todayISO() && a.estado !== 'Cancelada').length;
 
   document.getElementById('home-stats').innerHTML = `
-    <div class="stat-tile"><div class="stat-label">Pacientes</div><div class="stat-val">${totalPx}</div><div class="stat-sub">Guardados en dispositivo</div></div>
-    <div class="stat-tile"><div class="stat-label">Próximas citas</div><div class="stat-val">${upcoming}</div><div class="stat-sub">Agenda local</div></div>
-    <div class="stat-tile"><div class="stat-label">Recetario</div><div class="stat-val">${totalRec}</div><div class="stat-sub">${(appState.customRecipes || []).length} propias</div></div>
-    <div class="stat-tile"><div class="stat-label">Ejercicios</div><div class="stat-val">${totalEx}</div><div class="stat-sub">${WORKOUT_TEMPLATES.length + (appState.customWorkoutTemplates || []).length} plantillas</div></div>`;
+    <div class="stat-tile">
+      <div class="stat-text"><div class="stat-label">Pacientes</div><div class="stat-val">${totalPx}</div><div class="stat-sub">En este dispositivo</div></div>
+      <span class="stat-icon-tile tile-mint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-text"><div class="stat-label">Próximas citas</div><div class="stat-val">${upcoming}</div><div class="stat-sub">Agenda local</div></div>
+      <span class="stat-icon-tile tile-amber" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-text"><div class="stat-label">Recetario</div><div class="stat-val">${totalRec}</div><div class="stat-sub">${(appState.customRecipes || []).length} propias</div></div>
+      <span class="stat-icon-tile tile-coral" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-text"><div class="stat-label">Ejercicios</div><div class="stat-val">${totalEx}</div><div class="stat-sub">${WORKOUT_TEMPLATES.length + (appState.customWorkoutTemplates || []).length} plantillas</div></div>
+      <span class="stat-icon-tile tile-sky" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6.5 6.5 11 11"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg></span>
+    </div>`;
 
   // Filter select
   const fSel = document.getElementById('home-px-filter');
@@ -220,25 +268,30 @@ function renderHome() {
       const c = computeAll(p);
       const isAct = p.idKey === appState.activeId;
       const wM = c.workoutMetrics;
+      const tileCls = goalTileClass(p.id.objetivoTag);
       return `
         <div class="px-card ${isAct ? 'is-active' : ''}">
-          <div class="px-card-top">
-            <div style="min-width:0">
-              <div class="px-card-name">${esc((p.id.nombre && p.id.nombre.trim()) || 'Paciente sin nombre')}</div>
-              <div class="px-card-meta">${esc(p.id.folio || 'Sin folio')} · ${p.id.edad ? p.id.edad + 'a' : '—'} · ${esc(p.id.fecha || '')}</div>
+          <div class="doc-card-head">
+            <span class="doc-icon-tile ${tileCls}" aria-hidden="true" style="font-size:13px;font-weight:800">${esc(patientInitials(p.id.nombre))}</span>
+            <div class="doc-card-meta-right">
+              <span>${esc(p.id.folio || 'HCN')}</span>
+              <span class="badge ${isAct ? 'badge-ok' : 'badge-neutral'}">${esc(p.id.objetivoTag || 'General')}</span>
             </div>
-            <span class="badge ${isAct ? 'badge-ok' : 'badge-info'}">${esc(p.id.objetivoTag || 'General')}</span>
+          </div>
+          <div style="min-width:0">
+            <div class="px-card-name">${esc((p.id.nombre && p.id.nombre.trim()) || 'Paciente sin nombre')}</div>
+            <div class="px-card-meta">${p.id.edad ? p.id.edad + ' años' : 'Edad pendiente'} · ${esc(p.id.fecha || '')}</div>
           </div>
           <div class="px-card-metrics">
-            <span>IMC <strong>${c.imc ? fmt(c.imc, 1) : '—'}</strong></span>
-            <span>Meta <strong>${c.vetPrescrito ? fmtInt(c.vetPrescrito) : '—'} kcal</strong></span>
-            <span>Entreno <strong>${wM.count}d</strong></span>
+            <span class="metric-chip">IMC <strong>${c.imc ? fmt(c.imc, 1) : '—'}</strong></span>
+            <span class="metric-chip"><strong>${c.vetPrescrito ? fmtInt(c.vetPrescrito) : '—'}</strong> kcal</span>
+            <span class="metric-chip">Entreno <strong>${wM.count}d</strong></span>
           </div>
           <div class="px-card-actions">
             <button type="button" class="btn btn-sm btn-accent" data-open-px="${esc(p.idKey)}" data-goto="hcn">Expediente</button>
             <button type="button" class="btn btn-sm" data-open-px="${esc(p.idKey)}" data-goto="menu">Menú</button>
             <button type="button" class="btn btn-sm" data-open-px="${esc(p.idKey)}" data-goto="entreno">Entreno</button>
-            <button type="button" class="btn btn-sm btn-danger" data-dir-del="${esc(p.idKey)}" aria-label="Eliminar">×</button>
+            <button type="button" class="btn btn-sm btn-danger" style="margin-left:auto" data-dir-del="${esc(p.idKey)}" aria-label="Eliminar">×</button>
           </div>
         </div>`;
     }).join('');
@@ -276,7 +329,7 @@ function renderHome() {
 /* ── TAB 2: EXPEDIENTE STATIC & CHARTS ── */
 function renderHistoryTableAndCharts(px, c) {
   const metric = document.getElementById('evo-metric-select').value || 'peso';
-  const colorMap = { peso: '#B35838', pctGrasa: '#946218', cintura: '#2D6477', mlg: '#4E6D2E' };
+  const colorMap = { peso: '#276E48', pctGrasa: '#C87D20', cintura: '#2B6CB0', mlg: '#6B5CA5' };
   const unitMap = { peso: ' kg', pctGrasa: '%', cintura: ' cm', mlg: ' kg' };
 
   document.getElementById('somato-svg-wrap').innerHTML = renderSomatocartaSvg(c.somato);
@@ -334,13 +387,20 @@ function renderHistoryTableAndCharts(px, c) {
 /* ── TAB 4: MENÚ, RECETARIO, PLANTILLAS, SUPLEMENTOS ── */
 function renderDietTemplates() {
   const all = [...DIET_TEMPLATES, ...(appState.customDietTemplates || [])];
-  document.getElementById('diet-tpl-grid').innerHTML = all.map((t) => `
+  const tiles = ['tile-mint', 'tile-amber', 'tile-coral', 'tile-sky', 'tile-lavender', 'tile-olive'];
+  document.getElementById('diet-tpl-grid').innerHTML = all.map((t, i) => `
     <div class="tpl-card">
+      <div class="doc-card-head">
+        <span class="doc-icon-tile ${tiles[i % tiles.length]}" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
+        </span>
+        <span class="badge badge-neutral tabular">${t.metaKcal ? fmtInt(t.metaKcal) + ' kcal' : 'Plan'}</span>
+      </div>
       <strong>${esc(t.nombre)}</strong>
       <span>${esc(t.descripcion || `${t.metaKcal} kcal · ${t.pctHC}/${t.pctL}/${t.pctP}`)}</span>
-      <div style="display:flex;gap:5px;margin-top:auto">
+      <div style="display:flex;gap:6px;margin-top:auto;padding-top:4px">
         <button type="button" class="btn btn-sm btn-soft" data-apply-diet-tpl="${esc(t.id)}">Aplicar</button>
-        ${t.custom ? `<button type="button" class="btn btn-sm btn-danger" data-del-diet-tpl="${esc(t.id)}">×</button>` : ''}
+        ${t.custom ? `<button type="button" class="btn btn-sm btn-danger" style="margin-left:auto" data-del-diet-tpl="${esc(t.id)}">×</button>` : ''}
       </div>
     </div>`).join('');
 }
@@ -360,17 +420,21 @@ function renderRecipes() {
     grid.innerHTML = `<p style="color:var(--muted);margin:0">No se encontraron recetas.</p>`;
     return;
   }
+  const catTile = (c) => ({ Desayuno: 'tile-amber', Colación: 'tile-mint', Comida: 'tile-coral', Cena: 'tile-lavender' }[c] || 'tile-olive');
   grid.innerHTML = filtered.map((r) => `
     <div class="recipe-card">
-      <div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start">
-        <div class="recipe-name">${esc(r.nombre)}</div>
+      <div class="doc-card-head">
+        <span class="doc-icon-tile ${catTile(r.categoria)}" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7c0 3 2 5 4 6v3h6v-3c2-1 4-3 4-6a7 7 0 0 0-7-7Z"/></svg>
+        </span>
         <span class="badge badge-neutral">${esc(r.categoria)}</span>
       </div>
+      <div class="recipe-name">${esc(r.nombre)}</div>
       <div class="recipe-macros">${r.kcal ? r.kcal + ' kcal' : 'Personal'}${r.p ? ` · ${r.p}P / ${r.l}L / ${r.hc}HC` : ''}</div>
       <div class="recipe-desc">${esc(r.ingredientes)}</div>
-      <div style="display:flex;gap:5px;margin-top:auto;padding-top:4px">
+      <div style="display:flex;gap:6px;margin-top:auto;padding-top:4px">
         <button type="button" class="btn btn-sm btn-soft" data-insert-rec="${esc(r.id)}">+ Insertar en menú</button>
-        ${r.custom ? `<button type="button" class="btn btn-sm btn-danger" data-del-rec="${esc(r.id)}">×</button>` : ''}
+        ${r.custom ? `<button type="button" class="btn btn-sm btn-danger" style="margin-left:auto" data-del-rec="${esc(r.id)}">×</button>` : ''}
       </div>
     </div>`).join('');
 }
@@ -399,13 +463,20 @@ function renderSupplements(px) {
 /* ── TAB 5: ENTRENO ── */
 function renderWorkoutTemplates() {
   const all = [...WORKOUT_TEMPLATES, ...(appState.customWorkoutTemplates || [])];
-  document.getElementById('workout-tpl-grid').innerHTML = all.map((t) => `
+  const tiles = ['tile-sky', 'tile-mint', 'tile-lavender', 'tile-coral', 'tile-amber'];
+  document.getElementById('workout-tpl-grid').innerHTML = all.map((t, i) => `
     <div class="tpl-card">
+      <div class="doc-card-head">
+        <span class="doc-icon-tile ${tiles[i % tiles.length]}" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="m6.5 6.5 11 11"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
+        </span>
+        <span class="badge badge-neutral">${(t.sesiones || []).length}d</span>
+      </div>
       <strong>${esc(t.nombre)}</strong>
       <span>${esc(t.descripcion || `${(t.sesiones || []).length} sesiones · ${t.nivel || ''}`)}</span>
-      <div style="display:flex;gap:5px;margin-top:auto">
+      <div style="display:flex;gap:6px;margin-top:auto;padding-top:4px">
         <button type="button" class="btn btn-sm btn-soft" data-apply-wk-tpl="${esc(t.id)}">Aplicar</button>
-        ${t.custom ? `<button type="button" class="btn btn-sm btn-danger" data-del-wk-tpl="${esc(t.id)}">×</button>` : ''}
+        ${t.custom ? `<button type="button" class="btn btn-sm btn-danger" style="margin-left:auto" data-del-wk-tpl="${esc(t.id)}">×</button>` : ''}
       </div>
     </div>`).join('');
 }
@@ -547,18 +618,17 @@ function renderPesList(px) {
   container.innerHTML = px.pes.map((item, i) => `
     <div class="pes-item">
       <div class="pes-item-head">
-        <strong style="font-size:12.5px">PES ${i + 1}</strong>
+        <strong style="font-size:13px">PES ${i + 1}</strong>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <select class="tb-select" data-pes-preset="${i}"><option value="">Elegir problema NCPT…</option>${NCPT_PRESETS.map((np) => `<option value="${esc(np)}">${esc(np)}</option>`).join('')}</select>
           <button type="button" class="btn btn-sm btn-danger" data-pes-del="${i}">Quitar</button>
         </div>
       </div>
-      <div class="sheet-scroll"><table class="grid-table"><thead><tr><th style="width:32%">P — Problema</th><th style="width:32%">E — Etiología</th><th>S — Signos / Síntomas</th></tr></thead>
-        <tbody><tr>
-          <td><textarea class="cell-textarea" data-pes-f="p" data-pes-i="${i}">${esc(item.p)}</textarea></td>
-          <td><textarea class="cell-textarea" data-pes-f="e" data-pes-i="${i}">${esc(item.e)}</textarea></td>
-          <td><textarea class="cell-textarea" data-pes-f="s" data-pes-i="${i}">${esc(item.s)}</textarea></td>
-        </tr></tbody></table></div>
+      <div class="pes-fields-grid">
+        <div class="kv-cell"><label class="kv-label">P — Problema</label><textarea class="modern-textarea" style="min-height:66px" data-pes-f="p" data-pes-i="${i}">${esc(item.p)}</textarea></div>
+        <div class="kv-cell"><label class="kv-label">E — Etiología</label><textarea class="modern-textarea" style="min-height:66px" data-pes-f="e" data-pes-i="${i}">${esc(item.e)}</textarea></div>
+        <div class="kv-cell"><label class="kv-label">S — Signos / Síntomas</label><textarea class="modern-textarea" style="min-height:66px" data-pes-f="s" data-pes-i="${i}">${esc(item.s)}</textarea></div>
+      </div>
       <div class="pes-preview" id="pes-preview-${i}"><strong>Enunciado:</strong> ${esc((item.p || item.e || item.s) ? `${item.p || '[P]'} relacionado con ${item.e || '[E]'}, evidenciado por ${item.s || '[S]'}.` : 'Completa P, E y S.')}</div>
     </div>`).join('');
 }
@@ -586,20 +656,34 @@ function renderMenuDays(px) {
   const indices = activeMenuDay === 'all' ? [0, 1, 2, 3, 4, 5, 6] : [Number(activeMenuDay)];
   document.getElementById('menu-days-container').innerHTML = indices.map((dIdx) => {
     const day = (px.plan.dias && px.plan.dias[dIdx]) || { dia: DAY_LABELS[dIdx], titulo: '', comidas: [] };
-    const rows = MEAL_NAMES.map((mName, mIdx) => {
+    const cards = MEAL_NAMES.map((mName, mIdx) => {
       const tInfo = c.tiempos[mIdx];
       const kDist = c.mealKcal[mIdx] || 0;
       const cell = (day.comidas && day.comidas[mIdx]) || { platillo: '', preparacion: '' };
       if (!(tInfo.pct > 0 || kDist > 0 || (cell.platillo && cell.platillo.trim()))) return '';
-      return `<tr>
-        <td class="cell-lbl" style="width:142px;white-space:normal">${esc(mName)}<div style="font-size:11px;font-weight:400;color:var(--muted)">${esc(tInfo.hora || '')}${kDist > 0 ? ' · ' + fmt(kDist, 1) + ' kcal' : ''}</div></td>
-        <td style="width:45%"><textarea class="cell-textarea" style="min-height:60px" data-menu-d="${dIdx}" data-menu-m="${mIdx}" data-menu-f="platillo">${esc(cell.platillo)}</textarea></td>
-        <td><textarea class="cell-textarea" style="min-height:60px" data-menu-d="${dIdx}" data-menu-m="${mIdx}" data-menu-f="preparacion">${esc(cell.preparacion)}</textarea></td>
-      </tr>`;
+      return `
+        <div class="menu-meal-card">
+          <div class="menu-meal-head">
+            <div class="meal-log-title">
+              <span class="meal-icon-tile ${mealTileClass(mIdx)}" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              </span>
+              <span>${esc(mName)}</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              ${tInfo.hora ? `<span class="badge badge-neutral">${esc(tInfo.hora)}</span>` : ''}
+              ${kDist > 0 ? `<span class="badge badge-ok">${fmt(kDist, 0)} kcal</span>` : ''}
+            </div>
+          </div>
+          <div class="menu-meal-fields">
+            <div class="kv-cell"><label class="kv-label">Platillo e ingredientes</label><textarea class="modern-textarea" style="min-height:66px" data-menu-d="${dIdx}" data-menu-m="${mIdx}" data-menu-f="platillo">${esc(cell.platillo)}</textarea></div>
+            <div class="kv-cell"><label class="kv-label">Preparación</label><textarea class="modern-textarea" style="min-height:66px" data-menu-d="${dIdx}" data-menu-m="${mIdx}" data-menu-f="preparacion">${esc(cell.preparacion)}</textarea></div>
+          </div>
+        </div>`;
     }).join('');
     return `<div class="menu-day-box">
       <div class="menu-day-bar"><strong>Día ${dIdx + 1} · ${esc(day.dia || DAY_LABELS[dIdx])}</strong><input type="text" data-menu-title="${dIdx}" value="${esc(day.titulo)}" placeholder="Temática del día" /></div>
-      <div class="sheet-scroll"><table class="grid-table"><thead><tr><th>Tiempo</th><th>Platillo e ingredientes</th><th>Preparación</th></tr></thead><tbody>${rows || `<tr><td colspan="3" class="cell-pad" style="color:var(--muted)">Sin tiempos activos.</td></tr>`}</tbody></table></div>
+      <div class="menu-meal-list">${cards || `<p style="color:var(--muted);margin:4px">Sin tiempos activos.</p>`}</div>
     </div>`;
   }).join('');
 }
@@ -608,14 +692,29 @@ function renderStaticBuilders(px) {
   document.getElementById('clinical-signs-body').innerHTML = CLINICAL_REGIONS.map((r) => {
     const checked = (px.signos && px.signos[r.key]) || [];
     const chips = r.signs.map((s) => `<label class="sign-chip"><input type="checkbox" data-sign-region="${r.key}" data-sign-label="${esc(s)}" ${checked.includes(s) ? 'checked' : ''} /><span>${esc(s)}</span></label>`).join('');
-    return `<tr><td class="cell-lbl">${esc(r.label)}</td><td><div class="signs-wrap">${chips}</div></td><td><input class="cell-input" type="text" data-sign-note="${r.key}" value="${esc((px.signosNotas && px.signosNotas[r.key]) || '')}" /></td></tr>`;
+    return `<div class="region-card">
+      <div class="region-card-head">${esc(r.label)}</div>
+      <div class="signs-wrap">${chips}</div>
+      <input class="modern-input" style="min-height:36px;padding:7px 10px" type="text" data-sign-note="${r.key}" value="${esc((px.signosNotas && px.signosNotas[r.key]) || '')}" placeholder="Notas de ${esc(r.label.toLowerCase())}…" />
+    </div>`;
   }).join('');
 
   renderBioTable(px);
 
   document.getElementById('dieta-habitual-body').innerHTML = MEAL_NAMES.map((n, i) => {
     const r = (px.dietaHabitual && px.dietaHabitual[i]) || { hora: '', texto: '' };
-    return `<tr><td class="cell-lbl">${esc(n)}</td><td><input class="cell-input" type="text" data-dh-hora="${i}" value="${esc(r.hora)}" /></td><td><textarea class="cell-textarea" style="min-height:40px" data-dh-texto="${i}">${esc(r.texto)}</textarea></td></tr>`;
+    return `<div class="meal-log-card">
+      <div class="meal-log-meta">
+        <div class="meal-log-title">
+          <span class="meal-icon-tile ${mealTileClass(i)}" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          <span>${esc(n)}</span>
+        </div>
+        <input class="modern-input" style="min-height:36px;padding:6px 10px" type="text" data-dh-hora="${i}" value="${esc(r.hora)}" placeholder="Horario (ej. 08:30)" aria-label="Hora de ${esc(n)}" />
+      </div>
+      <textarea class="modern-textarea" style="min-height:62px" data-dh-texto="${i}" placeholder="Alimentos habituales en ${esc(n.toLowerCase())}…">${esc(r.texto)}</textarea>
+    </div>`;
   }).join('');
 
   document.getElementById('frecuencia-body').innerHTML = FREQ_GROUPS.map((g, i) => {
@@ -625,7 +724,18 @@ function renderStaticBuilders(px) {
 
   document.getElementById('r24-qual-body').innerHTML = MEAL_NAMES.map((n, i) => {
     const r = (px.r24.comidas && px.r24.comidas[i]) || { hora: '', texto: '' };
-    return `<tr><td class="cell-lbl">${esc(n)}</td><td><input class="cell-input" type="text" data-r24q-hora="${i}" value="${esc(r.hora)}" /></td><td><textarea class="cell-textarea" style="min-height:40px" data-r24q-texto="${i}">${esc(r.texto)}</textarea></td></tr>`;
+    return `<div class="meal-log-card">
+      <div class="meal-log-meta">
+        <div class="meal-log-title">
+          <span class="meal-icon-tile ${mealTileClass(i)}" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          <span>${esc(n)}</span>
+        </div>
+        <input class="modern-input" style="min-height:36px;padding:6px 10px" type="text" data-r24q-hora="${i}" value="${esc(r.hora)}" placeholder="Horario" aria-label="Hora R24 de ${esc(n)}" />
+      </div>
+      <textarea class="modern-textarea" style="min-height:62px" data-r24q-texto="${i}" placeholder="Alimentos y porciones consumidas…">${esc(r.texto)}</textarea>
+    </div>`;
   }).join('');
 
   const grpSel = document.getElementById('add-grupo');
@@ -650,33 +760,59 @@ function updateComputedOutputs(px) {
   document.getElementById('hcn-quick-summary').innerHTML = `<span class="kpi-pill">IMC <strong>${c.imc ? fmt(c.imc, 1) : '—'}</strong></span><span class="kpi-pill">ICC <strong>${c.icc ? fmt(c.icc, 2) : '—'}</strong></span><span class="kpi-pill">GET <strong>${c.vetPrescrito ? fmtInt(c.vetPrescrito) + ' kcal' : '—'}</strong></span>`;
   document.getElementById('r24-header-kpi').innerHTML = `<span class="kpi-pill">R24 <strong>${fmtInt(c.r24KcalSmae)} kcal</strong></span><span class="kpi-pill">Meta <strong>${c.vetPrescrito ? fmtInt(c.vetPrescrito) + ' kcal' : '—'}</strong></span>`;
 
+  // Sync sidebar quick facts
+  const sideBody = document.getElementById('side-fact-body');
+  if (sideBody) {
+    const parts = [];
+    if (c.imc) parts.push(`IMC ${fmt(c.imc, 1)}`);
+    if (c.fatPct > 0) parts.push(`${fmt(c.fatPct, 1)}% grasa`);
+    sideBody.textContent = parts.length ? parts.join(' · ') : 'Capturar medidas';
+  }
+  const sideKcal = document.getElementById('side-fact-kcal');
+  if (sideKcal) sideKcal.textContent = c.vetPrescrito ? `${fmtInt(c.vetPrescrito)} kcal/día` : 'Calcular GET';
+  const sideGoal = document.getElementById('side-fact-goal');
+  if (sideGoal) sideGoal.textContent = (px.id && px.id.objetivoTag) || 'General';
+  const folio = document.getElementById('sidebar-folio');
+  if (folio) folio.textContent = (px.id && px.id.folio && px.id.folio.trim()) || 'HCN';
+
+  // Sync interactive ISAK body map pins & mini stats
+  document.querySelectorAll('[data-body-pin]').forEach((pin) => {
+    const key = pin.dataset.bodyPin;
+    pin.classList.toggle('is-filled', parseNum(px.antro && px.antro[key]) > 0);
+  });
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setTxt('bmap-peso', c.peso > 0 ? `${fmt(c.peso, 1)} kg` : '—');
+  setTxt('bmap-imc', c.imc > 0 ? fmt(c.imc, 1) : '—');
+  setTxt('bmap-fat', c.fatPct > 0 ? `${fmt(c.fatPct, 1)}%` : '—');
+  setTxt('bmap-mlg', c.masaLibreGrasa > 0 ? `${fmt(c.masaLibreGrasa, 1)} kg` : '—');
+
   document.getElementById('row-grasa-manual').style.display = px.antro.formulaGrasa === 'manual' ? '' : 'none';
   const isSuma = (px.req.metodo || 'suma') === 'suma';
   document.getElementById('wrap-af-pct').style.display = isSuma ? '' : 'none';
   document.getElementById('wrap-fa').style.display = isSuma ? 'none' : '';
   document.getElementById('wrap-fe').style.display = isSuma ? 'none' : '';
 
-  document.getElementById('fx-imc').innerHTML = c.imc ? `<span class="fx-tag">fx</span><strong>${fmt(c.imc, 1)}</strong> <span class="badge ${c.imc >= 18.5 && c.imc < 25 ? 'badge-ok' : (c.imc < 30 ? 'badge-warn' : 'badge-high')}">${esc(c.imcCat)}</span>` : '—';
-  document.getElementById('fx-pct-ph').innerHTML = c.pctPesoHab ? `<span class="fx-tag">fx</span>${fmt(c.pctPesoHab, 1)}%` : '—';
-  document.getElementById('fx-pi-pa').innerHTML = c.pesoIdeal ? `<span class="fx-tag">fx</span>Ideal <strong>${fmt(c.pesoIdeal, 1)} kg</strong> · Ajust. ${fmt(c.pesoAjustado, 1)} kg` : '—';
-  document.getElementById('fx-icc').innerHTML = c.icc ? `<span class="fx-tag">fx</span><strong>${fmt(c.icc, 2)}</strong> · ${esc(c.iccCat)}` : '—';
-  document.getElementById('fx-ice').innerHTML = c.ice ? `<span class="fx-tag">fx</span><strong>${fmt(c.ice, 2)}</strong> · ${esc(c.iceCat)}` : '—';
-  document.getElementById('fx-complexion').innerHTML = c.rComp ? `<span class="fx-tag">fx</span>${fmt(c.rComp, 2)} (${esc(c.compCat)})` : '—';
-  document.getElementById('fx-sum-pliegues').innerHTML = c.foldsCount > 0 ? `<span class="fx-tag">fx</span>${c.sum2 > 0 ? `Σ2 ${fmt(c.sum2, 1)} · ` : ''}Σ4C ${fmt(c.sum4Clin, 1)} · Σ4F ${fmt(c.sum4Faulk, 1)} · Σ6 ${fmt(c.sum6, 1)} · Σ8 ${fmt(c.sum8, 1)} mm` : '—';
+  document.getElementById('fx-imc').innerHTML = c.imc ? `<strong>${fmt(c.imc, 1)}</strong> <span class="badge ${c.imc >= 18.5 && c.imc < 25 ? 'badge-ok' : (c.imc < 30 ? 'badge-warn' : 'badge-high')}">${esc(c.imcCat)}</span>` : '—';
+  document.getElementById('fx-pct-ph').innerHTML = c.pctPesoHab ? `<strong>${fmt(c.pctPesoHab, 1)}%</strong>` : '—';
+  document.getElementById('fx-pi-pa').innerHTML = c.pesoIdeal ? `Ideal <strong>${fmt(c.pesoIdeal, 1)} kg</strong> · Ajust. ${fmt(c.pesoAjustado, 1)} kg` : '—';
+  document.getElementById('fx-icc').innerHTML = c.icc ? `<strong>${fmt(c.icc, 2)}</strong> · ${esc(c.iccCat)}` : '—';
+  document.getElementById('fx-ice').innerHTML = c.ice ? `<strong>${fmt(c.ice, 2)}</strong> · ${esc(c.iceCat)}` : '—';
+  document.getElementById('fx-complexion').innerHTML = c.rComp ? `<strong>${fmt(c.rComp, 2)}</strong> (${esc(c.compCat)})` : '—';
+  document.getElementById('fx-sum-pliegues').innerHTML = c.foldsCount > 0 ? `${c.sum2 > 0 ? `Σ2 ${fmt(c.sum2, 1)} · ` : ''}Σ4C ${fmt(c.sum4Clin, 1)} · Σ4F ${fmt(c.sum4Faulk, 1)} · Σ6 ${fmt(c.sum6, 1)} · Σ8 ${fmt(c.sum8, 1)} mm` : '—';
   if (c.fatPct > 0) {
     const dcTxt = c.fatDc > 0 ? ` · Dc ${c.fatDc.toFixed(4)}` : '';
-    const mName = c.fatMethodUsed ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${esc(c.fatMethodUsed)}</div>` : '';
+    const mName = c.fatMethodUsed ? `<div style="font-size:11.5px;color:var(--ink-secondary);margin-top:3px">${esc(c.fatMethodUsed)}${dcTxt}</div>` : '';
     const noteBadge = c.fatNote ? `<div class="fat-note-badge">${esc(c.fatNote)}</div>` : '';
-    const massTxt = c.peso > 0 ? ` · MG ${fmt(c.masaGrasa, 1)} · MLG ${fmt(c.masaLibreGrasa, 1)} kg` : '';
-    document.getElementById('fx-composicion').innerHTML = `<span class="fx-tag">fx</span><strong>${fmt(c.fatPct, 1)}%</strong>${dcTxt}${massTxt}${mName}${noteBadge}`;
+    const massTxt = c.peso > 0 ? ` <span style="font-size:12px;color:var(--ink-secondary)">· MG ${fmt(c.masaGrasa, 1)} kg · MLG ${fmt(c.masaLibreGrasa, 1)} kg</span>` : '';
+    document.getElementById('fx-composicion').innerHTML = `<strong>${fmt(c.fatPct, 1)}%</strong>${massTxt}${mName}${noteBadge}`;
   } else {
-    document.getElementById('fx-composicion').innerHTML = '<span style="color:var(--muted)">Captura al menos 2 pliegues (ej. PCT + PCSE)</span>';
+    document.getElementById('fx-composicion').innerHTML = '<span style="color:var(--ink-secondary);font-size:12.5px">Captura al menos 2 pliegues (ej. PCT + PCSE)</span>';
   }
   const cmpEl = document.getElementById('fx-fat-compare');
   if (cmpEl) {
     cmpEl.innerHTML = (c.fatCompare && c.fatCompare.length)
       ? `<div class="fat-compare-wrap">${c.fatCompare.map((m) => `<button type="button" class="fat-cmp-chip ${m.key === c.fatMethodKey ? 'active' : ''}" data-pick-fat="${esc(m.key)}">${esc(m.shortLabel)}: <strong>${fmt(m.pct, 1)}%</strong></button>`).join('')}</div>`
-      : '<span style="color:var(--muted);font-size:11.5px">Aparecerá al capturar ≥ 2 pliegues</span>';
+      : '<span style="color:var(--muted);font-size:11.5px">Comparativa automática al capturar ≥ 2 pliegues</span>';
   }
 
   // Charts
@@ -818,106 +954,6 @@ function applySheetVisibility(animate = true) {
     el.classList.toggle('hidden-sheet', !show);
     if (show && animate) { el.classList.remove('panel-animate'); void el.offsetWidth; el.classList.add('panel-animate'); }
   });
-  const brandBtn = document.getElementById('btn-brand-home');
-  if (brandBtn) brandBtn.addEventListener('click', () => navigateToSheet('inicio'));
-
-  const aiDlg = document.getElementById('ai-dialog');
-  const openAi1 = document.getElementById('btn-open-ai');
-  const openAi2 = document.getElementById('btn-fab-ai');
-  if (openAi1) openAi1.addEventListener('click', openAiDialog);
-  if (openAi2) openAi2.addEventListener('click', openAiDialog);
-  const closeAi = document.getElementById('btn-close-ai-dialog');
-  if (closeAi && aiDlg) closeAi.addEventListener('click', () => aiDlg.close());
-  if (aiDlg) {
-    aiDlg.addEventListener('click', (e) => {
-      if (e.target === aiDlg) { aiDlg.close(); return; }
-      const g = e.target.closest('[data-ai-goto]');
-      if (g) { navigateToSheet(g.dataset.aiGoto, g.dataset.aiSec || ''); return; }
-      const act = e.target.closest('[data-ai-action]');
-      if (act) {
-        const key = act.dataset.aiAction;
-        if (key === 'open_export') { aiDlg.close(); openExportDialog(); return; }
-        const res = executeNutriIaQuickAction(key, currentPx(), appState);
-        applyAiResult(res);
-      }
-    });
-  }
-  const aiForm = document.getElementById('ai-form');
-  if (aiForm) {
-    aiForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const inp = document.getElementById('ai-input');
-      const txt = inp ? inp.value.trim() : '';
-      if (!txt) return;
-      inp.value = '';
-      appendAiMessage('user', txt);
-      const usingGemini = typeof hasNutriIaGeminiKey === 'function' && hasNutriIaGeminiKey();
-      const thinkingEl = usingGemini ? appendAiMessage('bot thinking', 'Pensando con Gemini…') : null;
-      try {
-        const res = await handleNutriIaChat(txt, currentPx(), appState);
-        if (thinkingEl && thinkingEl.parentNode) thinkingEl.remove();
-        applyAiResult(res);
-      } catch (err) {
-        if (thinkingEl && thinkingEl.parentNode) thinkingEl.remove();
-        appendAiMessage('bot', `**Error inesperado:** ${err && err.message ? err.message : String(err)}`);
-      }
-    });
-  }
-  const setKeyStatus = (msg, kind = '') => {
-    const st = document.getElementById('ai-key-status');
-    if (!st) return;
-    st.textContent = msg || '';
-    st.className = `ai-key-status${kind ? ' ' + kind : ''}`;
-  };
-  const runKeyTest = async (rawKey) => {
-    if (typeof testNutriIaGeminiKey !== 'function') return;
-    setKeyStatus('Probando conexión con Gemini…');
-    const res = await testNutriIaGeminiKey(rawKey);
-    if (res.ok) {
-      setKeyStatus(`✓ ${res.message}`, 'ok');
-      showToast(res.message);
-    } else {
-      setKeyStatus(String(res.error || 'Error de conexión').replace(/\n_Detalle:_\s*/g, ' — '), 'err');
-      showToast('Gemini no respondió: revisa tu API Key');
-    }
-    updateAiModeBadge();
-  };
-  const saveKeyBtn = document.getElementById('ai-save-key');
-  if (saveKeyBtn) {
-    saveKeyBtn.addEventListener('click', async () => {
-      const k = (document.getElementById('ai-gemini-key').value || '').trim();
-      try { if (k) localStorage.setItem(NUTRIIA_KEY_STORAGE, k); else localStorage.removeItem(NUTRIIA_KEY_STORAGE); } catch {}
-      updateAiModeBadge();
-      if (k) {
-        showToast('API Key guardada · probando…');
-        await runKeyTest(k);
-      } else {
-        setKeyStatus('Sin API Key — usando copiloto local.');
-        showToast('API Key eliminada');
-      }
-    });
-  }
-  const testKeyBtn = document.getElementById('ai-test-key');
-  if (testKeyBtn) {
-    testKeyBtn.addEventListener('click', async () => {
-      const k = (document.getElementById('ai-gemini-key').value || '').trim();
-      if (k) {
-        try { localStorage.setItem(NUTRIIA_KEY_STORAGE, k); } catch {}
-      }
-      await runKeyTest(k);
-    });
-  }
-  const clearKeyBtn = document.getElementById('ai-clear-key');
-  if (clearKeyBtn) {
-    clearKeyBtn.addEventListener('click', () => {
-      const el = document.getElementById('ai-gemini-key'); if (el) el.value = '';
-      try { localStorage.removeItem(NUTRIIA_KEY_STORAGE); } catch {}
-      updateAiModeBadge();
-      setKeyStatus('Sin API Key — usando copiloto local.');
-      showToast('Modo local offline activo');
-    });
-  }
-
   document.querySelectorAll('.nav-item').forEach((tab) => {
     tab.setAttribute('aria-selected', String(tab.dataset.sheet === activeSheet));
   });
@@ -1129,11 +1165,168 @@ function bindEvents() {
     });
   });
 
-  // Patients modal
-  const pxDlg = document.getElementById('px-dialog');
-  document.getElementById('btn-open-patients').addEventListener('click', () => {
-    updateStorageNote(); document.getElementById('px-search').value = ''; renderPxDirectory(''); pxDlg.showModal();
+  // Brand home buttons (sidebar + mobile topbar)
+  const brandBtn = document.getElementById('btn-brand-home');
+  if (brandBtn) brandBtn.addEventListener('click', () => navigateToSheet('inicio'));
+  document.querySelectorAll('[data-brand-home]').forEach((b) => {
+    b.addEventListener('click', () => navigateToSheet('inicio'));
   });
+
+  // Sidebar quick-jump facts
+  document.querySelectorAll('.side-fact[data-side-goto]').forEach((btn) => {
+    btn.addEventListener('click', () => navigateToSheet(btn.dataset.sideGoto, btn.dataset.sideSec || ''));
+  });
+
+  // Desktop global quick search
+  const topSearch = document.getElementById('topbar-px-search');
+  if (topSearch) {
+    const syncTopSearch = () => {
+      const val = topSearch.value || '';
+      const hs = document.getElementById('home-px-search');
+      if (hs) hs.value = val;
+      if (activeSheet !== 'inicio' && val.trim().length > 0) {
+        activeSheet = 'inicio';
+        applySheetVisibility(true);
+      } else {
+        renderHome();
+      }
+    };
+    topSearch.addEventListener('input', syncTopSearch);
+    topSearch.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        syncTopSearch();
+      }
+    });
+  }
+
+  // Interactive ISAK Body Map hotspot pins
+  const focusPinTarget = (pin) => {
+    const bindKey = pin && pin.dataset.focusBind;
+    if (!bindKey) return;
+    const inp = document.querySelector(`[data-bind="${bindKey}"]`);
+    if (!inp) return;
+    const det = inp.closest('details');
+    if (det) det.open = true;
+    inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => { inp.focus(); if (typeof inp.select === 'function') inp.select(); }, 180);
+  };
+  document.querySelectorAll('[data-focus-bind]').forEach((pin) => {
+    pin.addEventListener('click', () => focusPinTarget(pin));
+    pin.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        focusPinTarget(pin);
+      }
+    });
+  });
+
+  // AI Assistant dialog & Gemini key controls (bound once)
+  const aiDlg = document.getElementById('ai-dialog');
+  const openAi1 = document.getElementById('btn-open-ai');
+  const openAi2 = document.getElementById('btn-fab-ai');
+  if (openAi1) openAi1.addEventListener('click', openAiDialog);
+  if (openAi2) openAi2.addEventListener('click', openAiDialog);
+  const closeAi = document.getElementById('btn-close-ai-dialog');
+  if (closeAi && aiDlg) closeAi.addEventListener('click', () => aiDlg.close());
+  if (aiDlg) {
+    aiDlg.addEventListener('click', (e) => {
+      if (e.target === aiDlg) { aiDlg.close(); return; }
+      const g = e.target.closest('[data-ai-goto]');
+      if (g) { navigateToSheet(g.dataset.aiGoto, g.dataset.aiSec || ''); return; }
+      const act = e.target.closest('[data-ai-action]');
+      if (act) {
+        const key = act.dataset.aiAction;
+        if (key === 'open_export') { aiDlg.close(); openExportDialog(); return; }
+        const res = executeNutriIaQuickAction(key, currentPx(), appState);
+        applyAiResult(res);
+      }
+    });
+  }
+  const aiForm = document.getElementById('ai-form');
+  if (aiForm) {
+    aiForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('ai-input');
+      const txt = inp ? inp.value.trim() : '';
+      if (!txt) return;
+      inp.value = '';
+      appendAiMessage('user', txt);
+      const usingGemini = typeof hasNutriIaGeminiKey === 'function' && hasNutriIaGeminiKey();
+      const thinkingEl = usingGemini ? appendAiMessage('bot thinking', 'Pensando con Gemini…') : null;
+      try {
+        const res = await handleNutriIaChat(txt, currentPx(), appState);
+        if (thinkingEl && thinkingEl.parentNode) thinkingEl.remove();
+        applyAiResult(res);
+      } catch (err) {
+        if (thinkingEl && thinkingEl.parentNode) thinkingEl.remove();
+        appendAiMessage('bot', `**Error inesperado:** ${err && err.message ? err.message : String(err)}`);
+      }
+    });
+  }
+  const setKeyStatus = (msg, kind = '') => {
+    const st = document.getElementById('ai-key-status');
+    if (!st) return;
+    st.textContent = msg || '';
+    st.className = `ai-key-status${kind ? ' ' + kind : ''}`;
+  };
+  const runKeyTest = async (rawKey) => {
+    if (typeof testNutriIaGeminiKey !== 'function') return;
+    setKeyStatus('Probando conexión con Gemini…');
+    const res = await testNutriIaGeminiKey(rawKey);
+    if (res.ok) {
+      setKeyStatus(`✓ ${res.message}`, 'ok');
+      showToast(res.message);
+    } else {
+      setKeyStatus(String(res.error || 'Error de conexión').replace(/\n_Detalle:_\s*/g, ' — '), 'err');
+      showToast('Gemini no respondió: revisa tu API Key');
+    }
+    updateAiModeBadge();
+  };
+  const saveKeyBtn = document.getElementById('ai-save-key');
+  if (saveKeyBtn) {
+    saveKeyBtn.addEventListener('click', async () => {
+      const k = (document.getElementById('ai-gemini-key').value || '').trim();
+      try { if (k) localStorage.setItem(NUTRIIA_KEY_STORAGE, k); else localStorage.removeItem(NUTRIIA_KEY_STORAGE); } catch {}
+      updateAiModeBadge();
+      if (k) {
+        showToast('API Key guardada · probando…');
+        await runKeyTest(k);
+      } else {
+        setKeyStatus('Sin API Key — usando copiloto local.');
+        showToast('API Key eliminada');
+      }
+    });
+  }
+  const testKeyBtn = document.getElementById('ai-test-key');
+  if (testKeyBtn) {
+    testKeyBtn.addEventListener('click', async () => {
+      const k = (document.getElementById('ai-gemini-key').value || '').trim();
+      if (k) {
+        try { localStorage.setItem(NUTRIIA_KEY_STORAGE, k); } catch {}
+      }
+      await runKeyTest(k);
+    });
+  }
+  const clearKeyBtn = document.getElementById('ai-clear-key');
+  if (clearKeyBtn) {
+    clearKeyBtn.addEventListener('click', () => {
+      const el = document.getElementById('ai-gemini-key'); if (el) el.value = '';
+      try { localStorage.removeItem(NUTRIIA_KEY_STORAGE); } catch {}
+      updateAiModeBadge();
+      setKeyStatus('Sin API Key — usando copiloto local.');
+      showToast('Modo local offline activo');
+    });
+  }
+
+  // Patients modal (sidebar + mobile topbar triggers)
+  const pxDlg = document.getElementById('px-dialog');
+  const openPatientsModal = () => {
+    updateStorageNote(); document.getElementById('px-search').value = ''; renderPxDirectory(''); pxDlg.showModal();
+  };
+  document.getElementById('btn-open-patients').addEventListener('click', openPatientsModal);
+  const mobPxBtn = document.getElementById('btn-open-patients-mobile');
+  if (mobPxBtn) mobPxBtn.addEventListener('click', openPatientsModal);
   document.getElementById('btn-close-px-dialog').addEventListener('click', () => pxDlg.close());
   pxDlg.addEventListener('click', (e) => { if (e.target === pxDlg) pxDlg.close(); });
   document.getElementById('px-search').addEventListener('input', (e) => renderPxDirectory(e.target.value));
