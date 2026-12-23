@@ -5,7 +5,9 @@
 const NUTRIIA_KEY_STORAGE = 'nutriia_gemini_key';
 const NUTRIIA_GEMINI_MODELS = [
   'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
   'gemini-2.0-flash',
+  'gemini-2.0-flash-lite',
   'gemini-flash-latest',
 ];
 
@@ -409,8 +411,15 @@ async function callNutriIaGemini(prompt, px, opts = {}) {
 
     lastErr = { status: res.status, message: apiMsg, reason, model };
 
-    // Retry with fallback model only if the model is unavailable/not found
-    if (res.status === 404 || /model.*not\s*found|is not supported/i.test(apiMsg)) {
+    // Retry with fallback model on unavailable, high-demand (503), rate-limit (429), or transient 5xx errors
+    if (
+      res.status === 404 ||
+      res.status === 429 ||
+      res.status === 500 ||
+      res.status === 503 ||
+      res.status === 504 ||
+      /model.*not\s*found|is not supported|high demand|overloaded|try again later/i.test(apiMsg)
+    ) {
       continue;
     }
     return { ok: false, status: res.status, error: formatGeminiError(res.status, apiMsg, reason) };
