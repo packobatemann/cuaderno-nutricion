@@ -111,9 +111,9 @@ function createBlankPatient() {
       salExtra: '', grasaCocinar: '', aguaDia: '', bebidas: '',
       horariosEstablecidos: '', metodos: '', suplementos: '', horasPantalla: '',
     },
-    dietaHabitual: MEAL_NAMES.map(() => ({ hora: '', texto: '' })),
+    dietaHabitual: MEAL_NAMES.map((nombre) => ({ nombre, hora: '', texto: '' })),
     frecuencia: FREQ_GROUPS.map((g) => ({ grupo: g, tipo: '', dias: '' })),
-    r24: { comidas: MEAL_NAMES.map(() => ({ hora: '', texto: '' })), smae: emptySmaeMap(), diagnostico: '' },
+    r24: { comidas: MEAL_NAMES.map((nombre) => ({ nombre, hora: '', texto: '' })), smae: emptySmaeMap(), diagnostico: '' },
     req: {
       ecuacion: 'mifflin', pesoUsar: 'actual', metodo: 'suma',
       etaPct: 10, afPct: 15, fa: 1.375, fe: 1.0, ajusteKcal: 0, metaKcal: '',
@@ -150,6 +150,17 @@ function createBlankPatient() {
   };
 }
 
+function normalizeMealLogs(rawArr, fallbackArr) {
+  if (!Array.isArray(rawArr) || rawArr.length === 0) return fallbackArr;
+  return rawArr.map((item, idx) => ({
+    nombre: (item && item.nombre !== undefined && String(item.nombre).trim())
+      ? String(item.nombre)
+      : (MEAL_NAMES[idx] || `Comida ${idx + 1}`),
+    hora: (item && item.hora !== undefined) ? String(item.hora) : '',
+    texto: (item && item.texto !== undefined) ? String(item.texto) : '',
+  }));
+}
+
 function normalizePatient(raw) {
   const base = createBlankPatient();
   if (!raw || typeof raw !== 'object') return base;
@@ -166,10 +177,10 @@ function normalizePatient(raw) {
     antro: { ...base.antro, ...(raw.antro || {}) },
     history: Array.isArray(raw.history) ? raw.history : [],
     dieteticos: { ...base.dieteticos, ...(raw.dieteticos || {}) },
-    dietaHabitual: Array.isArray(raw.dietaHabitual) && raw.dietaHabitual.length === 5 ? raw.dietaHabitual : base.dietaHabitual,
+    dietaHabitual: normalizeMealLogs(raw.dietaHabitual, base.dietaHabitual),
     frecuencia: Array.isArray(raw.frecuencia) && raw.frecuencia.length ? raw.frecuencia : base.frecuencia,
     r24: {
-      comidas: (raw.r24 && Array.isArray(raw.r24.comidas) && raw.r24.comidas.length === 5) ? raw.r24.comidas : base.r24.comidas,
+      comidas: normalizeMealLogs(raw.r24 && raw.r24.comidas, base.r24.comidas),
       smae: { ...emptySmaeMap(), ...((raw.r24 && raw.r24.smae) || {}) },
       diagnostico: (raw.r24 && raw.r24.diagnostico) || '',
     },
@@ -300,11 +311,11 @@ function createDemoPatient() {
     metodos: 'Plancha, asado, vapor', suplementos: 'No', horasPantalla: '',
   };
   p.dietaHabitual = [
-    { hora: '7:40 am', texto: 'Licuado en agua de fresa y plátano con avena y almendras' },
-    { hora: '11:00 am', texto: 'Pasta con verdura y pollo' },
-    { hora: '4:00–5:00 pm', texto: 'Guisados como papa con pollo; ocasionalmente fruta o gelatina s/azúcar' },
-    { hora: '', texto: '' },
-    { hora: '8:30 pm', texto: 'Omelette de huevo con jamón y jitomate + té de manzanilla s/azúcar' },
+    { nombre: 'Desayuno', hora: '7:40 am', texto: 'Licuado en agua de fresa y plátano con avena y almendras' },
+    { nombre: 'Colación Matutina', hora: '11:00 am', texto: 'Pasta con verdura y pollo' },
+    { nombre: 'Comida', hora: '4:00–5:00 pm', texto: 'Guisados como papa con pollo; ocasionalmente fruta o gelatina s/azúcar' },
+    { nombre: 'Colación Vespertina', hora: '', texto: '' },
+    { nombre: 'Cena', hora: '8:30 pm', texto: 'Omelette de huevo con jamón y jitomate + té de manzanilla s/azúcar' },
   ];
   p.frecuencia = [
     { grupo: 'Frutas', tipo: 'Plátano, fresa, papaya, manzana', dias: '7' },
@@ -317,11 +328,11 @@ function createDemoPatient() {
     { grupo: 'Azúcares', tipo: 'Jugos ocasionales', dias: '3' },
   ];
   p.r24.comidas = [
-    { hora: '7:40', texto: '1 licuado de agua: ½ plátano, 1 tz fresas, 1/3 tz avena, 5 almendras' },
-    { hora: '10:40–11:00 am', texto: '1 tz pasta, 90 g pollo, 2 tz verdura (lechuga, jitomate, pimiento)' },
-    { hora: '4:00 pm', texto: '2/3 tz papa, 15 champiñones, 1 tz espinaca, 150 g pollo' },
-    { hora: '', texto: '' },
-    { hora: '8:00 pm', texto: '2 huevos revueltos, 2 rebanadas jamón, ½ jitomate' },
+    { nombre: 'Desayuno', hora: '7:40', texto: '1 licuado de agua: ½ plátano, 1 tz fresas, 1/3 tz avena, 5 almendras' },
+    { nombre: 'Colación Matutina', hora: '10:40–11:00 am', texto: '1 tz pasta, 90 g pollo, 2 tz verdura (lechuga, jitomate, pimiento)' },
+    { nombre: 'Comida', hora: '4:00 pm', texto: '2/3 tz papa, 15 champiñones, 1 tz espinaca, 150 g pollo' },
+    { nombre: 'Colación Vespertina', hora: '', texto: '' },
+    { nombre: 'Cena', hora: '8:00 pm', texto: '2 huevos revueltos, 2 rebanadas jamón, ½ jitomate' },
   ];
   p.r24.smae.verduras = { eq: 6.0, notas: '2 tz mixta, 15 champiñones, 1 tz espinaca, ½ jitomate' };
   p.r24.smae.frutas   = { eq: 2.0, notas: '½ plátano, 1 tz fresas' };
@@ -1287,15 +1298,62 @@ function suggestPes(px) {
   return out;
 }
 
+function draftAntroInterp(px) {
+  const c = computeAll(px);
+  const parts = [];
+  if (c.imc > 0) {
+    let antroLine = `IMC de ${fmt(c.imc, 1)} kg/m² (${c.imcCat})`;
+    if (c.fatPct > 0) {
+      antroLine += `, con ${fmt(c.fatPct, 1)}% de grasa corporal (${c.fatMethodUsed || 'pliegues'})`;
+      if (c.masaGrasa > 0 && c.masaLibreGrasa > 0) {
+        antroLine += `, MG ${fmt(c.masaGrasa, 1)} kg y MLG ${fmt(c.masaLibreGrasa, 1)} kg`;
+      }
+    }
+    if (c.cintura > 0) {
+      const lim = c.sexo === 'M' ? 90 : 80;
+      antroLine += `; cintura de ${fmt(c.cintura, 1)} cm (${c.cintura >= lim ? `≥ ${lim} cm, riesgo cardiometabólico abdominal` : `< ${lim} cm, sin riesgo abdominal`})`;
+    }
+    if (c.icc > 0) antroLine += ` e ICC ${fmt(c.icc, 2)} (${c.iccCat})`;
+    if (c.somato && c.somato.ready) antroLine += `. Biotipo Heath-Carter: ${c.somato.endo}–${c.somato.meso}–${c.somato.ecto} (${c.somato.label})`;
+    parts.push(antroLine + '.');
+  }
+
+  const bioFilled = (px.bio || []).filter((b) => b.valor && String(b.valor).trim());
+  if (bioFilled.length) {
+    parts.push(`Bioquímicos: ${bioFilled.map((b) => `${b.nombre} ${b.valor}${b.interp ? ' (' + b.interp + ')' : ''}`).join('; ')}.`);
+  }
+
+  const sigPos = CLINICAL_REGIONS.map((r) => {
+    const arr = (px.signos && px.signos[r.key]) || [];
+    return arr.length ? `${r.label}: ${arr.join(', ')}` : '';
+  }).filter(Boolean);
+  if (sigPos.length) {
+    parts.push(`Clínicos relevantes: ${sigPos.join('; ')}.`);
+  }
+
+  const dhAct = (px.dietaHabitual || []).filter((m) => m && m.texto && m.texto.trim());
+  if (dhAct.length || px.dieteticos.aguaDia || px.dieteticos.alergias) {
+    const hab = [];
+    if (dhAct.length) hab.push(`${dhAct.length} tiempos registrados en dieta habitual (${dhAct.map((m) => m.nombre || 'Comida').join(', ')})`);
+    if (px.dieteticos.aguaDia) hab.push(`hidratación ${px.dieteticos.aguaDia}`);
+    if (px.dieteticos.alergias) hab.push(`alergias/intolerancias: ${px.dieteticos.alergias}`);
+    parts.push(`Dietéticos: ${hab.join(', ')}.`);
+  }
+
+  return parts.length ? parts.join(' ') : 'Captura medidas antropométricas, laboratorios y dieta habitual arriba para autogenerar la interpretación integral.';
+}
+
 function draftSoap(px) {
   const c = computeAll(px);
   const sexoTxt = px.id.sexo === 'M' ? 'masculino' : 'femenino';
+  const dhAct = (px.dietaHabitual || []).filter((m) => m && m.texto && m.texto.trim());
+  const r24MealsAct = (px.r24 && px.r24.comidas || []).filter((m) => m && m.texto && m.texto.trim());
   const s = [
     `Paciente ${sexoTxt} de ${px.id.edad || '—'} años${px.id.edoCivil ? ', ' + px.id.edoCivil.toLowerCase() : ''}${px.id.ocupacion ? ', ' + px.id.ocupacion.toLowerCase() : ''}; acude por: ${px.id.motivo || 'evaluación nutricional'}.`,
     px.ant.ahf ? `AHF: ${px.ant.ahf}.` : '',
     `APNP: toxicomanías ${px.ant.toxicomanias || 'negadas'}; AF: ${px.ant.actividadFisica || 'no especificada'}; sueño/trabajo: ${px.ant.suenoTrabajo || 'no especificado'}.`,
     (px.ant.dxMedico || px.ant.farmacos) ? `APP: ${px.ant.dxMedico || 'sin dx médico referido'}${px.ant.farmacos ? '. Fármacos: ' + px.ant.farmacos : ''}.` : 'APP: sin diagnósticos ni fármacos referidos.',
-    `Hábitos: ${px.dieteticos.numComidas || '—'} comidas/día, agua ${px.dieteticos.aguaDia || '—'}. Alergias: ${px.dieteticos.alergias || 'negadas'}${px.dieteticos.excluidos ? '. Excluye: ' + px.dieteticos.excluidos : ''}.`,
+    `Hábitos: ${dhAct.length || px.dieteticos.numComidas || '—'} comidas/día${dhAct.length ? ' (' + dhAct.map((m) => m.nombre || 'Comida').join(', ') + ')' : ''}, agua ${px.dieteticos.aguaDia || '—'}. Alergias: ${px.dieteticos.alergias || 'negadas'}${px.dieteticos.excluidos ? '. Excluye: ' + px.dieteticos.excluidos : ''}.`,
   ].filter(Boolean).join('\n');
 
   const bioStr = (px.bio || []).filter((b) => b.valor && String(b.valor).trim()).map((b) => `${b.nombre}: ${b.valor}${b.interp ? ' (' + b.interp + ')' : ''}`).join('; ') || 'Sin laboratorios reportados.';
@@ -1304,16 +1362,17 @@ function draftSoap(px) {
     return arr.length ? `${r.label}: ${arr.join(', ')}` : '';
   }).filter(Boolean).join('; ');
   const vitStr = [px.vitales.fc && `FC ${px.vitales.fc}`, px.vitales.fr && `FR ${px.vitales.fr}`, px.vitales.ta && `T/A ${px.vitales.ta}`, px.vitales.temp && `Temp ${px.vitales.temp}°C`].filter(Boolean).join(', ');
+  const r24Txt = r24MealsAct.length ? ` (${r24MealsAct.length} tiempos en R24: ${r24MealsAct.map((m) => m.nombre || 'Comida').join(', ')})` : '';
   const o = [
     `A (Antropométricos): Peso ${c.peso ? fmt(c.peso, 1) + ' kg' : '—'}; talla ${c.tallaCm ? fmt(c.tallaCm, 1) + ' cm' : '—'}; IMC ${c.imc ? fmt(c.imc, 1) + ' kg/m² (' + c.imcCat + ')' : '—'}${c.cintura ? '; cintura ' + fmt(c.cintura, 1) + ' cm' : ''}${c.cadera ? '; cadera ' + fmt(c.cadera, 1) + ' cm' : ''}${c.icc ? '; ICC ' + fmt(c.icc, 2) + ' (' + c.iccCat + ')' : ''}${c.pct ? '; PCT ' + fmt(c.pct, 1) + ' mm' : ''}${c.pcse ? '; PCSE ' + fmt(c.pcse, 1) + ' mm' : ''}${c.fatPct ? `; % grasa ${fmt(c.fatPct, 1)}% (${c.fatMethodUsed || 'pliegues'})` : ''}${c.somato.ready ? `; Somatotipo ${c.somato.endo}-${c.somato.meso}-${c.somato.ecto} (${c.somato.label})` : ''}.`,
     `B (Bioquímicos): ${bioStr}`,
     `C (Clínicos): ${sigPos || 'Sin signos físicos de deficiencia'}${vitStr ? '. Vitales: ' + vitStr : ''}.`,
-    `D (Dietéticos): R24 con ${fmtInt(c.r24KcalSmae)} kcal/día por SMAE (${fmt(c.r24P, 1)} g P, ${fmt(c.r24L, 1)} g L, ${fmt(c.r24HC, 1)} g HC). Requerimiento (${c.activeEq.label}): GEB ${fmt(c.activeEq.geb, 1)} kcal y GET prescrito ${fmtInt(c.vetPrescrito)} kcal/día.`,
+    `D (Dietéticos): R24${r24Txt} con ${fmtInt(c.r24KcalSmae)} kcal/día por SMAE (${fmt(c.r24P, 1)} g P, ${fmt(c.r24L, 1)} g L, ${fmt(c.r24HC, 1)} g HC). Requerimiento (${c.activeEq.label}): GEB ${fmt(c.activeEq.geb, 1)} kcal y GET prescrito ${fmtInt(c.vetPrescrito)} kcal/día.`,
   ].join('\n');
 
   const pesLines = (px.pes || []).filter((x) => x.p || x.e || x.s).map((x, i) => `PES ${i + 1}: ${x.p} relacionado con ${x.e}, evidenciado por ${x.s}.`).join('\n');
   const a = [
-    px.antro.interpretacion || (c.imc ? `IMC ${fmt(c.imc, 1)} kg/m² (${c.imcCat}).` : 'Sin datos antropométricos suficientes.'),
+    px.antro.interpretacion || draftAntroInterp(px),
     c.r24KcalSmae > 0 && c.vetPrescrito > 0 ? `R24 refleja ${fmtInt(c.r24KcalSmae)} kcal/día (${fmt((c.r24KcalSmae / c.vetPrescrito) * 100, 1)}% adecuación).` : '',
     pesLines || 'Sin diagnósticos PES redactados.',
   ].filter(Boolean).join('\n');

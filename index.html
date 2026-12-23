@@ -81,6 +81,10 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
               <span>Expediente</span>
             </button>
+            <button type="button" role="tab" id="tab-soap" data-sheet="soap" aria-selected="false" class="nav-item">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+              <span>SOAP</span>
+            </button>
             <button type="button" role="tab" id="tab-r24" data-sheet="r24" aria-selected="false" class="nav-item">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h8M8 14h2M14 14h2M8 18h2M14 18h2"/></svg>
               <span>Cálculo</span>
@@ -92,10 +96,6 @@
             <button type="button" role="tab" id="tab-entreno" data-sheet="entreno" aria-selected="false" class="nav-item">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
               <span>Entreno</span>
-            </button>
-            <button type="button" role="tab" id="tab-soap" data-sheet="soap" aria-selected="false" class="nav-item">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
-              <span>SOAP</span>
             </button>
           </div>
         </nav>
@@ -191,7 +191,7 @@
           </div>
 
           <!-- Agenda de Citas -->
-          <details class="app-card" open>
+          <details id="card-agenda" class="app-card allow-overflow" open>
             <summary>
               <div class="summary-left">
                 <span class="card-icon-tile tile-amber" aria-hidden="true">
@@ -206,9 +206,10 @@
             </summary>
             <div class="card-body flush">
               <form id="agenda-form" class="adder-row" autocomplete="off" style="border-top:none;border-bottom:1px solid #EEF1F4">
-                <div class="adder-field">
-                  <label for="ag-px">Paciente</label>
-                  <input id="ag-px" type="text" placeholder="Nombre" required />
+                <div class="adder-field ag-px-autocomplete">
+                  <label for="ag-px">Buscar o agregar paciente</label>
+                  <input id="ag-px" type="text" placeholder="Escribe inicial o nombre (ej. Yesenia)…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ag-px-suggest" autocomplete="off" required />
+                  <div id="ag-px-suggest" class="px-suggest-menu" role="listbox" aria-label="Pacientes guardados" hidden></div>
                 </div>
                 <div class="adder-field">
                   <label for="ag-fecha">Fecha</label>
@@ -309,6 +310,7 @@
             <a class="jump-chip" href="#sec-antro">Antropometría y Grasa</a>
             <a class="jump-chip" href="#sec-evolucion">Somatocarta y Evolución</a>
             <a class="jump-chip" href="#sec-dieta">Dieta habitual</a>
+            <a class="jump-chip" href="#sec-interp">Interpretación</a>
           </div>
 
           <!-- 2.1 Ficha -->
@@ -665,11 +667,6 @@
                   </div>
                 </div>
               </div>
-
-              <div style="margin-top:16px">
-                <label class="kv-label" for="antro-interp" style="display:block;margin-bottom:6px">Interpretación antropométrica</label>
-                <textarea id="antro-interp" data-bind="antro.interpretacion" class="modern-textarea" placeholder="Interpreta IMC vs composición corporal, cintura, ICC y pliegues…"></textarea>
-              </div>
             </div>
           </details>
 
@@ -738,7 +735,7 @@
           </details>
 
           <!-- 2.7 Dieta Habitual y Frecuencia -->
-          <details id="sec-dieta" class="app-card">
+          <details id="sec-dieta" class="app-card" open>
             <summary>
               <div class="summary-left">
                 <span class="card-icon-tile tile-olive" aria-hidden="true">
@@ -766,18 +763,127 @@
                 <div class="kv-cell"><label class="kv-label" for="die-supl">Suplementos</label><input id="die-supl" data-bind="dieteticos.suplementos" class="cell-input" type="text" /></div>
                 <div class="kv-cell"><label class="kv-label" for="die-pant">Horas pantalla</label><input id="die-pant" data-bind="dieteticos.horasPantalla" class="cell-input" type="text" /></div>
               </div>
-              <div class="prose-section-bar"><span>Dieta habitual</span></div>
+              <div class="prose-section-bar">
+                <span>Dieta habitual (agrega cuantas comidas necesites)</span>
+                <button type="button" id="btn-add-dh-meal" class="btn btn-sm btn-soft">+ Agregar comida</button>
+              </div>
               <div id="dieta-habitual-body" class="meal-log-list"></div>
+              <div class="meal-add-footer">
+                <button type="button" id="btn-add-dh-meal-bottom" class="btn-add-meal-dashed">+ Agregar otra comida / tiempo a dieta habitual</button>
+              </div>
               <div class="prose-section-bar"><span>Frecuencia semanal</span></div>
               <div class="sheet-scroll" tabindex="0" role="region" aria-label="Tabla de frecuencia alimentaria">
                 <table class="grid-table"><thead><tr><th style="width:210px">Grupo</th><th>Tipo</th><th style="width:105px" class="num">Días/sem</th></tr></thead><tbody id="frecuencia-body"></tbody></table>
               </div>
             </div>
           </details>
+
+          <!-- 2.8 Interpretación integral (DESPUÉS de recabar toda la información ABCD) -->
+          <details id="sec-interp" class="app-card" open>
+            <summary>
+              <div class="summary-left">
+                <span class="card-icon-tile tile-mint" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </span>
+                <div class="card-title-group">
+                  <h2 class="card-title">8. Interpretación clínica y antropométrica</h2>
+                  <span class="card-hint">Se redacta después de recabar toda la información ABCD del expediente</span>
+                </div>
+              </div>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="card-body flush">
+              <div class="card-action-bar">
+                <span style="color:var(--muted)">Síntesis de composición corporal, laboratorios, signos clínicos y hábitos</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" id="btn-gen-antro-interp" class="btn btn-sm btn-soft">Autogenerar interpretación</button>
+                  <button type="button" class="btn btn-sm btn-accent" data-goto-sheet="soap">Continuar a PES y Nota SOAP →</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <label class="kv-label" for="antro-interp" style="display:block;margin-bottom:6px">Interpretación integral</label>
+                <textarea id="antro-interp" data-bind="antro.interpretacion" class="modern-textarea" style="min-height:94px" placeholder="Integra aquí la interpretación de IMC vs % grasa/pliegues, cintura, laboratorios, signos clínicos y dieta habitual…"></textarea>
+              </div>
+            </div>
+          </details>
         </section>
 
         <!-- ═════════════════════════════════════════════════════════════
-             TAB 3: CÁLCULO (R24 + SMAE + AUTO-SOLVER + METs)
+             TAB 3: SOAP & PES (Inmediatamente después de Expediente)
+             ═════════════════════════════════════════════════════════════ -->
+        <section id="sheet-soap" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-soap">
+          <div class="sheet-hero">
+            <div>
+              <h1 class="sheet-title">PES y nota nutricia SOAP</h1>
+              <div class="sheet-sub">Interpretación diagnóstica inmediatamente después de recabar el expediente ABCD</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button type="button" id="btn-copy-soap" class="btn">Copiar SOAP</button>
+              <button type="button" id="btn-gen-soap" class="btn btn-accent">Redactar desde expediente</button>
+            </div>
+          </div>
+
+          <div class="app-card">
+            <div class="card-action-bar">
+              <strong style="font-size:13.5px;color:var(--ink)">Resumen de información recabada (A · B · C · D)</strong>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="btn btn-sm" data-goto-sheet="hcn">← Expediente</button>
+                <button type="button" class="btn btn-sm btn-soft" data-goto-sheet="r24">Ir a R24 / Cálculo →</button>
+              </div>
+            </div>
+            <div id="soap-abcd-summary" class="plan-summary-strip" style="border-bottom:none"></div>
+          </div>
+
+          <div class="app-card">
+            <div class="card-action-bar">
+              <div class="summary-left">
+                <span class="card-icon-tile tile-lavender" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </span>
+                <strong style="font-size:14.5px;color:var(--ink)">Diagnósticos nutricionales (PES)</strong>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <button type="button" id="btn-suggest-pes" class="btn btn-sm btn-soft">Sugerir automático</button>
+                <button type="button" id="btn-add-pes" class="btn btn-sm">+ Agregar PES</button>
+              </div>
+            </div>
+            <div class="card-body" id="pes-container"></div>
+          </div>
+
+          <div class="soap-cards-grid">
+            <div class="soap-card">
+              <div class="soap-card-head">
+                <span class="soap-letter-tile tile-mint">S</span>
+                <div><strong>Subjetivo</strong><span>Motivo, síntomas y percepción del paciente</span></div>
+              </div>
+              <textarea id="soap-s" data-bind="soap.s" class="modern-textarea soap-area" placeholder="Refiere…"></textarea>
+            </div>
+            <div class="soap-card">
+              <div class="soap-card-head">
+                <span class="soap-letter-tile tile-sky">O</span>
+                <div><strong>Objetivo</strong><span>Antropometría, bioquímicos, vitales y R24</span></div>
+              </div>
+              <textarea id="soap-o" data-bind="soap.o" class="modern-textarea soap-area" placeholder="Datos medibles…"></textarea>
+            </div>
+            <div class="soap-card">
+              <div class="soap-card-head">
+                <span class="soap-letter-tile tile-amber">A</span>
+                <div><strong>Análisis</strong><span>Interpretación clínica y diagnósticos PES</span></div>
+              </div>
+              <textarea id="soap-a" data-bind="soap.a" class="modern-textarea soap-area" placeholder="Evaluación integral…"></textarea>
+            </div>
+            <div class="soap-card">
+              <div class="soap-card-head">
+                <span class="soap-letter-tile tile-lavender">P</span>
+                <div><strong>Plan</strong><span>Metas kcal/macros, menú, entreno y seguimiento</span></div>
+              </div>
+              <textarea id="soap-p" data-bind="soap.p" class="modern-textarea soap-area" placeholder="Plan de intervención…"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═════════════════════════════════════════════════════════════
+             TAB 4: CÁLCULO (R24 + SMAE + AUTO-SOLVER + METs)
              ═════════════════════════════════════════════════════════════ -->
         <section id="sheet-r24" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-r24">
           <div class="sheet-hero">
@@ -794,12 +900,19 @@
                 <span class="card-icon-tile tile-amber" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                 </span>
-                <div class="card-title-group"><h2 class="card-title">1. Recordatorio de 24 horas</h2><span class="card-hint">Registro por tiempos y buscador rápido de alimentos</span></div>
+                <div class="card-title-group"><h2 class="card-title">1. Recordatorio de 24 horas</h2><span class="card-hint">Agrega cuantas comidas y tiempos necesites + buscador rápido SMAE</span></div>
               </div>
               <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </summary>
             <div class="card-body flush">
+              <div class="card-action-bar">
+                <span style="color:var(--muted)">Comidas y tiempos registrados (agrega cuantos necesites)</span>
+                <button type="button" id="btn-add-r24-meal" class="btn btn-sm btn-soft">+ Agregar comida</button>
+              </div>
               <div id="r24-qual-body" class="meal-log-list"></div>
+              <div class="meal-add-footer">
+                <button type="button" id="btn-add-r24-meal-bottom" class="btn-add-meal-dashed">+ Agregar otra comida / tiempo al R24</button>
+              </div>
               <form id="r24-adder-form" class="adder-row" autocomplete="off">
                 <div class="adder-field"><label for="add-tiempo">Tiempo</label><select id="add-tiempo"><option value="0">Desayuno</option><option value="1">Colación Matutina</option><option value="2">Comida</option><option value="3">Colación Vespertina</option><option value="4">Cena</option></select></div>
                 <div class="adder-field"><label for="add-alimento">Alimento rápido</label><input id="add-alimento" type="text" list="smae-food-list" placeholder="Tortilla, pollo, plátano…" required /><datalist id="smae-food-list"></datalist></div>
@@ -1132,69 +1245,6 @@
           <div id="sessions-container"></div>
         </section>
 
-        <!-- ═════════════════════════════════════════════════════════════
-             TAB 6: SOAP & PES (Modern 2×2 Cards)
-             ═════════════════════════════════════════════════════════════ -->
-        <section id="sheet-soap" class="sheet-section hidden-sheet" role="tabpanel" aria-labelledby="tab-soap">
-          <div class="sheet-hero">
-            <div>
-              <h1 class="sheet-title">PES y nota nutricia SOAP</h1>
-              <div class="sheet-sub">Redacción integrada con antropometría, R24, entreno y suplementación</div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px">
-              <button type="button" id="btn-copy-soap" class="btn">Copiar SOAP</button>
-              <button type="button" id="btn-gen-soap" class="btn btn-accent">Redactar desde expediente</button>
-            </div>
-          </div>
-
-          <div class="app-card">
-            <div class="card-action-bar">
-              <div class="summary-left">
-                <span class="card-icon-tile tile-lavender" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                </span>
-                <strong style="font-size:14.5px;color:var(--ink)">Diagnósticos nutricionales (PES)</strong>
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px">
-                <button type="button" id="btn-suggest-pes" class="btn btn-sm btn-soft">Sugerir automático</button>
-                <button type="button" id="btn-add-pes" class="btn btn-sm">+ Agregar PES</button>
-              </div>
-            </div>
-            <div class="card-body" id="pes-container"></div>
-          </div>
-
-          <div class="soap-cards-grid">
-            <div class="soap-card">
-              <div class="soap-card-head">
-                <span class="soap-letter-tile tile-mint">S</span>
-                <div><strong>Subjetivo</strong><span>Motivo, síntomas y percepción del paciente</span></div>
-              </div>
-              <textarea id="soap-s" data-bind="soap.s" class="modern-textarea soap-area" placeholder="Refiere…"></textarea>
-            </div>
-            <div class="soap-card">
-              <div class="soap-card-head">
-                <span class="soap-letter-tile tile-sky">O</span>
-                <div><strong>Objetivo</strong><span>Antropometría, bioquímicos, vitales y R24</span></div>
-              </div>
-              <textarea id="soap-o" data-bind="soap.o" class="modern-textarea soap-area" placeholder="Datos medibles…"></textarea>
-            </div>
-            <div class="soap-card">
-              <div class="soap-card-head">
-                <span class="soap-letter-tile tile-amber">A</span>
-                <div><strong>Análisis</strong><span>Interpretación clínica y diagnósticos PES</span></div>
-              </div>
-              <textarea id="soap-a" data-bind="soap.a" class="modern-textarea soap-area" placeholder="Evaluación integral…"></textarea>
-            </div>
-            <div class="soap-card">
-              <div class="soap-card-head">
-                <span class="soap-letter-tile tile-lavender">P</span>
-                <div><strong>Plan</strong><span>Metas kcal/macros, menú, entreno y seguimiento</span></div>
-              </div>
-              <textarea id="soap-p" data-bind="soap.p" class="modern-textarea soap-area" placeholder="Plan de intervención…"></textarea>
-            </div>
-          </div>
-        </section>
-
       </main>
     </div>
   </div>
@@ -1310,6 +1360,7 @@
   </dialog>
 
   <datalist id="exercise-catalog-list"></datalist>
+  <datalist id="meal-name-presets"></datalist>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="./catalogs.js"></script>

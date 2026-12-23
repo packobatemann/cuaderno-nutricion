@@ -233,18 +233,14 @@ function buildDocxUint8Array(px, mode = 'integral', profile = null) {
       ], [16, 13, 13, 14, 11, 33]));
     }
 
-    parts.push(wHeading('R24 (SMAE) y cálculo energético'));
-    const r24Act = c.r24Rows.filter((r) => r.eq > 0 || r.notas);
-    parts.push(wTable([
-      [hdr('Grupo SMAE'), hdr('Eq.', 'right'), hdr('Kcal', 'right'), hdr('P (g)', 'right'), hdr('L (g)', 'right'), hdr('HC (g)', 'right')],
-      ...(r24Act.length ? r24Act.map((r) => [r.g.name + (r.notas ? ` (${r.notas})` : ''), { text: fmtEq(r.eq), align: 'right' }, { text: fmt(r.kcal, 1), align: 'right' }, { text: fmt(r.p, 1), align: 'right' }, { text: fmt(r.l, 1), align: 'right' }, { text: fmt(r.hc, 1), align: 'right' }]) : [[{ text: 'Sin registros', colspan: 6 }]]),
-      [hdr('TOTAL R24'), hdr(fmtEq(c.r24Eq), 'right'), hdr(fmt(c.r24KcalSmae, 1), 'right'), hdr(fmt(c.r24P, 1), 'right'), hdr(fmt(c.r24L, 1), 'right'), hdr(fmt(c.r24HC, 1), 'right')],
-    ], [44, 10, 12, 11, 11, 12]));
-
-    parts.push(wTable([
-      [lbl(`GEB — ${c.activeEq.label}`), c.activeEq.expr, { text: `${fmt(c.activeEq.geb, 1)} kcal`, bold: true, align: 'right' }],
-      [lbl('Meta VET / Macros'), `HC ${fmt(c.pctHC, 0)}% (${fmt(c.metaHC, 1)} g) · Líp ${fmt(c.pctL, 0)}% (${fmt(c.metaL, 1)} g) · Prot ${fmt(c.pctP, 0)}% (${fmt(c.metaP, 1)} g)`, { text: `${fmtInt(c.vetPrescrito)} kcal/día`, bold: true, align: 'right' }],
-    ], [26, 52, 22]));
+    const dhFilled = (px.dietaHabitual || []).filter((m) => itemHasText(m && m.texto) || itemHasText(m && m.hora));
+    if (dhFilled.length) {
+      parts.push(wHeading('Dieta habitual'));
+      parts.push(wTable([
+        [hdr('Tiempo / Comida'), hdr('Horario'), hdr('Alimentos habituales')],
+        ...dhFilled.map((m, idx) => [lbl(m.nombre || `Comida ${idx + 1}`), m.hora || '—', m.texto || '—']),
+      ], [24, 18, 58]));
+    }
 
     parts.push(wHeading('Diagnósticos PES y Nota Nutricia (SOAP)'));
     (px.pes || []).filter((x) => x.p || x.e || x.s).forEach((x, i) => {
@@ -256,6 +252,26 @@ function buildDocxUint8Array(px, mode = 'integral', profile = null) {
       [{ text: 'A', bold: true, fill: 'EDF2EF', color: '4E7363', align: 'center', size: 22 }, px.soap.a || '—'],
       [{ text: 'P', bold: true, fill: 'EDF2EF', color: '4E7363', align: 'center', size: 22 }, px.soap.p || '—'],
     ], [9, 91]));
+
+    parts.push(wHeading('R24 (comidas y SMAE) y cálculo energético'));
+    const r24MealsFilled = ((px.r24 && px.r24.comidas) || []).filter((m) => itemHasText(m && m.texto) || itemHasText(m && m.hora));
+    if (r24MealsFilled.length) {
+      parts.push(wTable([
+        [hdr('Tiempo R24'), hdr('Horario'), hdr('Alimentos y porciones')],
+        ...r24MealsFilled.map((m, idx) => [lbl(m.nombre || `Comida ${idx + 1}`), m.hora || '—', m.texto || '—']),
+      ], [24, 18, 58]));
+    }
+    const r24Act = c.r24Rows.filter((r) => r.eq > 0 || r.notas);
+    parts.push(wTable([
+      [hdr('Grupo SMAE'), hdr('Eq.', 'right'), hdr('Kcal', 'right'), hdr('P (g)', 'right'), hdr('L (g)', 'right'), hdr('HC (g)', 'right')],
+      ...(r24Act.length ? r24Act.map((r) => [r.g.name + (r.notas ? ` (${r.notas})` : ''), { text: fmtEq(r.eq), align: 'right' }, { text: fmt(r.kcal, 1), align: 'right' }, { text: fmt(r.p, 1), align: 'right' }, { text: fmt(r.l, 1), align: 'right' }, { text: fmt(r.hc, 1), align: 'right' }]) : [[{ text: 'Sin registros', colspan: 6 }]]),
+      [hdr('TOTAL R24'), hdr(fmtEq(c.r24Eq), 'right'), hdr(fmt(c.r24KcalSmae, 1), 'right'), hdr(fmt(c.r24P, 1), 'right'), hdr(fmt(c.r24L, 1), 'right'), hdr(fmt(c.r24HC, 1), 'right')],
+    ], [44, 10, 12, 11, 11, 12]));
+
+    parts.push(wTable([
+      [lbl(`GEB — ${c.activeEq.label}`), c.activeEq.expr, { text: `${fmt(c.activeEq.geb, 1)} kcal`, bold: true, align: 'right' }],
+      [lbl('Meta VET / Macros'), `HC ${fmt(c.pctHC, 0)}% (${fmt(c.metaHC, 1)} g) · Líp ${fmt(c.pctL, 0)}% (${fmt(c.metaL, 1)} g) · Prot ${fmt(c.pctP, 0)}% (${fmt(c.metaP, 1)} g)`, { text: `${fmtInt(c.vetPrescrito)} kcal/día`, bold: true, align: 'right' }],
+    ], [26, 52, 22]));
 
     parts.push(wPageBreak());
   }
@@ -427,12 +443,23 @@ function buildRichHtml(px, mode = 'integral', profile = null) {
       ${tbl(`
         <tr>${cell('Peso / Talla', { bg: '#F5F4F0', bold: true })}${cell(`${c.peso || '—'} kg / ${c.tallaCm || '—'} cm`)}${cell('IMC / ICC', { bg: '#F5F4F0', bold: true })}${cell(`${c.imc ? fmt(c.imc, 1) : '—'} (${c.imcCat}) / ${c.icc ? fmt(c.icc, 2) : '—'}`)}</tr>
         <tr>${cell('% Grasa / MLG', { bg: '#F5F4F0', bold: true })}${cell(`${c.fatPct ? fmt(c.fatPct, 1) + '%' + (c.fatMethodUsed ? ' (' + esc(c.fatMethodUsed) + ')' : '') : '—'} / ${c.masaLibreGrasa ? fmt(c.masaLibreGrasa, 1) + ' kg' : '—'}`)}${cell('Somatotipo', { bg: '#F5F4F0', bold: true })}${cell(c.somato.ready ? `${c.somato.endo}-${c.somato.meso}-${c.somato.ecto} (${esc(c.somato.label)})` : '—')}</tr>`)}
+      ${px.antro.interpretacion ? `<p style="font-size:9pt;margin:4px 0 8px;"><strong>Interpretación:</strong> ${esc(px.antro.interpretacion)}</p>` : ''}
+      ${(() => {
+        const dhRows = (px.dietaHabitual || []).filter((m) => itemHasText(m && m.texto) || itemHasText(m && m.hora));
+        if (!dhRows.length) return '';
+        return `${hdr('Dieta Habitual')}${tbl(`<thead><tr>${cell('Comida', { th: true, bg: '#EDF2EF' })}${cell('Horario', { th: true, bg: '#EDF2EF' })}${cell('Alimentos habituales', { th: true, bg: '#EDF2EF' })}</tr></thead><tbody>${dhRows.map((m, idx) => `<tr>${cell(esc(m.nombre || `Comida ${idx + 1}`), { bg: '#F5F4F0', bold: true })}${cell(esc(m.hora || '—'))}${cell(esc(m.texto || '—').replace(/\n/g, '<br>'))}</tr>`).join('')}</tbody>`)}`;
+      })()}
       ${hdr('Nota Nutricia (SOAP)')}
       ${tbl(`
         <tr>${cell('S', { bg: '#EDF2EF', color: '#4E7363', bold: true, align: 'center' })}${cell(esc(px.soap.s || '').replace(/\n/g, '<br>'))}</tr>
         <tr>${cell('O', { bg: '#EDF2EF', color: '#4E7363', bold: true, align: 'center' })}${cell(esc(px.soap.o || '').replace(/\n/g, '<br>'))}</tr>
         <tr>${cell('A', { bg: '#EDF2EF', color: '#4E7363', bold: true, align: 'center' })}${cell(esc(px.soap.a || '').replace(/\n/g, '<br>'))}</tr>
         <tr>${cell('P', { bg: '#EDF2EF', color: '#4E7363', bold: true, align: 'center' })}${cell(esc(px.soap.p || '').replace(/\n/g, '<br>'))}</tr>`)}
+      ${(() => {
+        const r24Rows = ((px.r24 && px.r24.comidas) || []).filter((m) => itemHasText(m && m.texto) || itemHasText(m && m.hora));
+        if (!r24Rows.length) return '';
+        return `${hdr('Recordatorio de 24 Horas (Tiempos)')}${tbl(`<thead><tr>${cell('Comida', { th: true, bg: '#EDF2EF' })}${cell('Horario', { th: true, bg: '#EDF2EF' })}${cell('Alimentos y porciones', { th: true, bg: '#EDF2EF' })}</tr></thead><tbody>${r24Rows.map((m, idx) => `<tr>${cell(esc(m.nombre || `Comida ${idx + 1}`), { bg: '#F5F4F0', bold: true })}${cell(esc(m.hora || '—'))}${cell(esc(m.texto || '—').replace(/\n/g, '<br>'))}</tr>`).join('')}</tbody>`)}`;
+      })()}
       <div class="page-break"></div>`;
   }
 

@@ -92,6 +92,20 @@ const SMAE_EXCHANGE_GUIDE = [
 ];
 
 const MEAL_NAMES = ['Desayuno', 'Colación Matutina', 'Comida', 'Colación Vespertina', 'Cena'];
+const MEAL_NAME_PRESETS = [
+  'Desayuno',
+  'Almuerzo',
+  'Colación Matutina',
+  'Pre-entreno',
+  'Intra-entreno',
+  'Post-entreno',
+  'Comida',
+  'Merienda',
+  'Colación Vespertina',
+  'Cena',
+  'Colación Nocturna',
+  'Bebidas / Extras',
+];
 const DAY_LABELS = ['LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO', 'DOMINGO'];
 
 const CLINICAL_REGIONS = [

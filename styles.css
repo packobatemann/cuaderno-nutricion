@@ -739,6 +739,13 @@ details.app-card > summary {
 details.app-card > summary::-webkit-details-marker { display: none; }
 details.app-card > summary:hover { background: #FAFBFC; }
 details.app-card[open] > summary { border-bottom: 1px solid #EEF1F4; }
+details.app-card.allow-overflow { overflow: visible; }
+details.app-card.allow-overflow > summary { border-radius: var(--radius-card); }
+details.app-card.allow-overflow[open] > summary { border-radius: var(--radius-card) var(--radius-card) 0 0; }
+details.app-card.allow-overflow > .card-body:last-child,
+details.app-card.allow-overflow > .card-body:last-child > .sheet-scroll:last-child {
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
 
 .summary-left {
   display: flex;
@@ -1481,7 +1488,7 @@ details.app-card[open] > summary .chevron { transform: rotate(180deg); }
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 18px 18px;
+  padding: 14px 18px 12px;
 }
 .meal-log-card {
   background: #F8F9FB;
@@ -1489,7 +1496,7 @@ details.app-card[open] > summary .chevron { transform: rotate(180deg); }
   border-radius: 12px;
   padding: 12px 14px;
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
+  grid-template-columns: 214px minmax(0, 1fr);
   gap: 10px 14px;
   align-items: start;
 }
@@ -1497,6 +1504,7 @@ details.app-card[open] > summary .chevron { transform: rotate(180deg); }
   display: flex;
   flex-direction: column;
   gap: 7px;
+  min-inline-size: 0;
 }
 .meal-log-title {
   display: flex;
@@ -1505,6 +1513,193 @@ details.app-card[open] > summary .chevron { transform: rotate(180deg); }
   font-size: 13px;
   font-weight: 700;
   color: var(--ink);
+}
+.meal-log-head-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-inline-size: 0;
+}
+.meal-name-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 7px;
+  min-height: 32px;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.meal-name-input:hover {
+  background: var(--surface);
+  border-color: #DCE1E7;
+}
+.meal-name-input:focus {
+  outline: none;
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+.meal-del-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.meal-del-btn:hover {
+  background: var(--high-bg);
+  border-color: #E5B8B3;
+  color: var(--high-ink);
+}
+.meal-del-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.meal-add-footer {
+  padding: 0 18px 16px;
+}
+.btn-add-meal-dashed {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1.5px dashed #C7D3CC;
+  border-radius: 11px;
+  background: #F7FAF8;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 12.8px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.btn-add-meal-dashed:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.btn-add-meal-dashed:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Agenda Patient Autocomplete Combobox ── */
+.ag-px-autocomplete {
+  position: relative;
+}
+.px-suggest-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  min-width: 240px;
+  max-height: 240px;
+  overflow-y: auto;
+  z-index: 48;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.13);
+  padding: 5px;
+}
+.px-suggest-menu[hidden] {
+  display: none !important;
+}
+.px-suggest-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  font-family: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.px-suggest-item:hover,
+.px-suggest-item.is-highlighted {
+  background: var(--accent-soft);
+}
+.px-suggest-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--tile-bg, #E5F3EA);
+  color: var(--tile-ink, #235E3C);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.px-suggest-main {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+.px-suggest-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.px-suggest-name mark {
+  background: var(--nav-active-bg);
+  color: var(--nav-active-ink);
+  border-radius: 3px;
+  padding: 0 2px;
+  font-weight: 700;
+}
+.px-suggest-sub {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.px-suggest-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: #CBD5DC;
+  text-underline-offset: 2px;
+}
+.px-suggest-link:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
 }
 
 .menu-meal-list {
@@ -2333,6 +2528,7 @@ dialog.sheet-dialog[open]::backdrop { opacity: 1; }
   .tb-input, .tb-select,
   .adder-field input, .adder-field select, .adder-field textarea,
   .unit-input input,
+  .meal-name-input,
   .session-day-input, .session-name-input,
   .ai-form input {
     font-size: 16px !important;
@@ -2352,7 +2548,7 @@ dialog.sheet-dialog[open]::backdrop { opacity: 1; }
 }
 
 @media (pointer: coarse) {
-  .btn, .btn-sm, .jump-chip, .day-btn, .sign-chip, .formula-chip, .ai-quick-chip, .fat-cmp-chip { min-height: 38px; }
+  .btn, .btn-sm, .jump-chip, .day-btn, .sign-chip, .formula-chip, .ai-quick-chip, .fat-cmp-chip, .btn-add-meal-dashed { min-height: 38px; }
   .px-pill-btn { min-height: 44px; }
 }
 

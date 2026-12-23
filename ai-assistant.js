@@ -29,17 +29,18 @@ function getNutriIaWorkflowStatus(px, c) {
   );
   const hasFicha = Boolean(px.id && px.id.nombre && px.id.edad && c.peso > 0 && c.tallaCm > 0);
   const hasFat = c.fatPct > 0;
+  const hasSoap = Boolean(px.soap && ((px.soap.a && px.soap.a.trim()) || (px.soap.p && px.soap.p.trim())));
   const hasR24 = c.r24KcalSmae > 0;
   const hasSmae = c.distTotalKcal > 0;
-  const hasWorkoutOrSoap = c.workoutMetrics.count > 0 && Boolean(px.soap && px.soap.p && px.soap.p.trim());
+  const hasMenuOrWorkout = hasMenu || c.workoutMetrics.count > 0;
 
   return [
     { label: 'Ficha', ok: hasFicha, goto: 'hcn', sec: '#sec-ficha' },
     { label: '% Grasa', ok: hasFat, goto: 'hcn', sec: '#sec-antro' },
+    { label: 'SOAP / PES', ok: hasSoap, goto: 'soap' },
     { label: 'R24', ok: hasR24, goto: 'r24' },
     { label: 'SMAE', ok: hasSmae, goto: 'r24' },
-    { label: 'Menú 7d', ok: hasMenu, goto: 'menu' },
-    { label: 'Rutina/SOAP', ok: hasWorkoutOrSoap, goto: c.workoutMetrics.count > 0 ? 'soap' : 'entreno' },
+    { label: 'Menú / Rutina', ok: hasMenuOrWorkout, goto: hasMenu ? 'menu' : 'entreno' },
   ];
 }
 
@@ -304,8 +305,8 @@ function executeNutriIaQuickAction(action, px, state) {
 
   if (action === 'guide_ui') {
     return {
-      text: `**Guía rápida de NutriIA (6 pestañas):**\n1. **Inicio:** Perfil del consultorio, tus pacientes y agenda de citas con WhatsApp.\n2. **Expediente:** Ficha, antecedentes, bioquímicos, pliegues (**2, 4 y 6 pliegues + Siri**), Somatocarta y evolución.\n3. **Cálculo:** R24 con 17 grupos SMAE, ecuaciones (Mifflin, Valencia México, Harris, OMS, Katch) y botón **Auto-cuadrar SMAE**.\n4. **Menú:** Plantillas 7 días, recetario con *“Mis recetas”*, suplementos e intercambios.\n5. **Entreno:** Rutinas por plantilla, gasto calórico por METs e intercambio **⇄**.\n6. **SOAP:** Diagnósticos PES y nota S·O·A·P lista para Word.\n\n**Pro-tip:** También me puedes escribir o dictar datos directo aquí abajo, ej:\n_"Paciente Ana, mujer, 22 años, peso 62, talla 165, cintura 70, pct 16, pcse 12"_`,
-      buttons: [{ label: 'Ir a Pliegues', goto: 'hcn', sec: '#sec-antro' }, { label: 'Ir a Cálculo', goto: 'r24' }, { label: 'Ir a Exportar', action: 'open_export' }],
+      text: `**Guía rápida de NutriIA (6 pestañas en orden clínico):**\n1. **Inicio:** Tus pacientes y agenda de citas con buscador autocompletable y WhatsApp.\n2. **Expediente:** Recaba toda la info ABCD (ficha, antecedentes, clínicos, bioquímicos, pliegues + Siri, Somatocarta, dieta habitual con comidas ilimitadas) e **interpretación al final**.\n3. **SOAP:** Diagnósticos **PES** y **Nota Nutricia S·O·A·P** justo después de recabar el expediente.\n4. **Cálculo:** R24 con **comidas ilimitadas**, 17 grupos SMAE, ecuaciones energéticas y **Auto-cuadrar SMAE**.\n5. **Menú:** Plantillas 7 días, recetario con *“Mis recetas”*, suplementos e intercambios.\n6. **Entreno:** Rutinas por plantilla, gasto calórico por METs e intercambio **⇄**.\n\n**Pro-tip:** También me puedes escribir o dictar datos directo aquí abajo, ej:\n_"Paciente Ana, mujer, 22 años, peso 62, talla 165, cintura 70, pct 16, pcse 12"_`,
+      buttons: [{ label: 'Ir a Expediente', goto: 'hcn', sec: '#sec-ficha' }, { label: 'Ir a SOAP y PES', goto: 'soap' }, { label: 'Ir a Cálculo', goto: 'r24' }],
       updated: false,
     };
   }

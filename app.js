@@ -177,7 +177,106 @@ function goalTileClass(goalTag) {
 }
 
 function mealTileClass(idx) {
-  return ['tile-amber', 'tile-mint', 'tile-coral', 'tile-olive', 'tile-lavender'][idx] || 'tile-mint';
+  const pal = ['tile-amber', 'tile-mint', 'tile-coral', 'tile-olive', 'tile-lavender', 'tile-sky'];
+  return pal[Math.abs(Number(idx) || 0) % pal.length];
+}
+
+function nextSuggestedMealName(arr) {
+  const used = new Set((arr || []).map((m) => String((m && m.nombre) || '').trim().toLowerCase()));
+  const presets = (typeof MEAL_NAME_PRESETS !== 'undefined' && Array.isArray(MEAL_NAME_PRESETS))
+    ? MEAL_NAME_PRESETS
+    : [...MEAL_NAMES, 'Pre-entreno', 'Post-entreno', 'Colación Nocturna', 'Bebidas / Extras'];
+  for (const p of presets) {
+    if (!used.has(p.toLowerCase())) return p;
+  }
+  return `Comida ${(arr ? arr.length : 0) + 1}`;
+}
+
+function foldAccents(str) {
+  return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function highlightMatchHtml(name, query) {
+  const raw = String(name || '');
+  const q = foldAccents(query).trim();
+  if (!q) return esc(raw);
+  // Map each character index in raw to its folded lowercase string
+  const chars = Array.from(raw);
+  const foldedChars = chars.map((ch) => foldAccents(ch));
+  const foldedFull = foldedChars.join('');
+  const idx = foldedFull.indexOf(q);
+  if (idx < 0) return esc(raw);
+  // Convert folded index span back to char span
+  let pos = 0;
+  let startChar = 0;
+  let endChar = chars.length;
+  for (let i = 0; i < chars.length; i++) {
+    if (pos === idx) startChar = i;
+    pos += foldedChars[i].length;
+    if (pos === idx + q.length) { endChar = i + 1; break; }
+  }
+  return `${esc(chars.slice(0, startChar).join(''))}<mark>${esc(chars.slice(startChar, endChar).join(''))}</mark>${esc(chars.slice(endChar).join(''))}`;
+}
+
+function getAgendaPatientSuggestions(query, patients, appointments) {
+  const q = foldAccents(query).trim();
+  const seen = new Set();
+  const pool = [];
+
+  (patients || []).forEach((p) => {
+    const nombre = String((p && p.id && p.id.nombre) || '').trim();
+    if (!nombre) return;
+    const key = foldAccents(nombre);
+    if (seen.has(key)) return;
+    seen.add(key);
+    pool.push({
+      idKey: p.idKey || '',
+      nombre,
+      folded: key,
+      folio: (p.id && p.id.folio) || '',
+      objetivo: (p.id && p.id.objetivoTag) || '',
+      edad: (p.id && p.id.edad) || '',
+      isActive: Boolean(appState && p.idKey === appState.activeId),
+      isSavedPx: true,
+    });
+  });
+
+  (appointments || []).forEach((a) => {
+    const nombre = String((a && a.patientName) || '').trim();
+    if (!nombre) return;
+    const key = foldAccents(nombre);
+    if (seen.has(key)) return;
+    seen.add(key);
+    pool.push({
+      idKey: a.patientId || '',
+      nombre,
+      folded: key,
+      folio: '',
+      objetivo: 'Cita previa',
+      edad: '',
+      isActive: false,
+      isSavedPx: false,
+    });
+  });
+
+  if (!q) {
+    return pool
+      .sort((a, b) => (Number(b.isActive) - Number(a.isActive)) || (Number(b.isSavedPx) - Number(a.isSavedPx)) || a.nombre.localeCompare(b.nombre, 'es'))
+      .slice(0, 8);
+  }
+
+  const matches = [];
+  for (const item of pool) {
+    let rank = 0;
+    if (item.folded.startsWith(q)) rank = 1;
+    else if (item.folded.split(/\s+/).some((w) => w.startsWith(q))) rank = 2;
+    else if (item.folded.includes(q) || foldAccents(item.folio).includes(q)) rank = 3;
+    if (rank > 0) matches.push({ ...item, rank });
+  }
+
+  return matches
+    .sort((a, b) => (a.rank - b.rank) || (Number(b.isSavedPx) - Number(a.isSavedPx)) || a.nombre.localeCompare(b.nombre, 'es'))
+    .slice(0, 8);
 }
 
 function updatePatientPill() {
@@ -300,8 +399,6 @@ function renderHome() {
   // Agenda
   const agFecha = document.getElementById('ag-fecha');
   if (!agFecha.value) agFecha.value = todayISO();
-  const agPx = document.getElementById('ag-px');
-  if (!agPx.value && currentPx() && currentPx().id.nombre) agPx.placeholder = currentPx().id.nombre;
 
   const list = [...(appState.appointments || [])].sort((a, b) => `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`));
   const abody = document.getElementById('agenda-body');
@@ -309,16 +406,24 @@ function renderHome() {
     abody.innerHTML = `<tr><td colspan="5" class="cell-pad" style="text-align:center;color:var(--muted)">Sin citas agendadas.</td></tr>`;
   } else {
     abody.innerHTML = list.map((a) => {
+      const matchedPx = appState.patients.find((p) =>
+        (a.patientId && p.idKey === a.patientId) ||
+        (p.id && p.id.nombre && foldAccents(p.id.nombre) === foldAccents(a.patientName))
+      );
+      const phone = matchedPx ? String(matchedPx.id.telefono || '').replace(/[^\d]/g, '') : '';
       const msg = encodeURIComponent(`Hola ${a.patientName}! Te recuerdo tu cita de nutrición (${a.tipo}) el ${a.fecha} a las ${a.hora}. ${prof.consultorio || ''}`);
       const statusCls = a.estado === 'Confirmada' ? 'badge-ok' : (a.estado === 'Cancelada' ? 'badge-high' : 'badge-warn');
+      const pxCellHtml = matchedPx
+        ? `<button type="button" class="px-suggest-link" data-open-px="${esc(matchedPx.idKey)}" data-goto="hcn" title="Abrir expediente de ${esc(a.patientName)}">${esc(a.patientName)}</button>`
+        : esc(a.patientName);
       return `
         <tr>
           <td class="cell-pad tabular">${esc(a.fecha)} · <strong>${esc(a.hora || '—')}</strong></td>
-          <td class="cell-pad">${esc(a.patientName)}</td>
+          <td class="cell-pad">${pxCellHtml}</td>
           <td class="cell-pad">${esc(a.tipo)}</td>
           <td class="cell-pad"><button type="button" class="badge ${statusCls}" style="border:none;cursor:pointer" data-ag-toggle="${esc(a.id)}">${esc(a.estado)}</button></td>
           <td class="center cell-pad" style="white-space:nowrap">
-            <a href="https://wa.me/?text=${msg}" target="_blank" rel="noopener" class="btn btn-sm btn-soft">WA</a>
+            <a href="https://wa.me/${phone}?text=${msg}" target="_blank" rel="noopener" class="btn btn-sm btn-soft">WA</a>
             <button type="button" class="btn btn-sm btn-danger" data-ag-del="${esc(a.id)}">×</button>
           </td>
         </tr>`;
@@ -688,6 +793,72 @@ function renderMenuDays(px) {
   }).join('');
 }
 
+function renderDietaHabitualList(px) {
+  if (!Array.isArray(px.dietaHabitual) || !px.dietaHabitual.length) {
+    px.dietaHabitual = MEAL_NAMES.map((n) => ({ nombre: n, hora: '', texto: '' }));
+  }
+  const total = px.dietaHabitual.length;
+  document.getElementById('dieta-habitual-body').innerHTML = px.dietaHabitual.map((r, i) => {
+    const n = (r && r.nombre !== undefined) ? r.nombre : (MEAL_NAMES[i] || `Comida ${i + 1}`);
+    const lbl = n || `Comida ${i + 1}`;
+    return `<div class="meal-log-card">
+      <div class="meal-log-meta">
+        <div class="meal-log-head-row">
+          <span class="meal-icon-tile ${mealTileClass(i)}" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          <input class="meal-name-input" type="text" list="meal-name-presets" data-dh-nombre="${i}" value="${esc(n)}" placeholder="Comida ${i + 1}" aria-label="Nombre de comida habitual ${i + 1}" />
+          <button type="button" class="meal-del-btn" data-dh-del="${i}" title="${total > 1 ? 'Quitar comida' : 'Limpiar comida'}" aria-label="${total > 1 ? 'Quitar ' + esc(lbl) : 'Limpiar ' + esc(lbl)}">×</button>
+        </div>
+        <input class="modern-input" style="min-height:36px;padding:6px 10px" type="text" data-dh-hora="${i}" value="${esc((r && r.hora) || '')}" placeholder="Horario (ej. 08:30)" aria-label="Hora de ${esc(lbl)}" />
+      </div>
+      <textarea class="modern-textarea" style="min-height:62px" data-dh-texto="${i}" placeholder="Alimentos habituales en ${esc(lbl.toLowerCase())}…">${esc((r && r.texto) || '')}</textarea>
+    </div>`;
+  }).join('');
+}
+
+function syncR24MealSelect(px) {
+  const sel = document.getElementById('add-tiempo');
+  if (!sel) return;
+  const prev = sel.value;
+  const meals = (px && px.r24 && Array.isArray(px.r24.comidas) && px.r24.comidas.length)
+    ? px.r24.comidas
+    : MEAL_NAMES.map((n) => ({ nombre: n }));
+  sel.innerHTML = meals.map((m, i) => {
+    const lbl = (m && m.nombre && m.nombre.trim()) || `Comida ${i + 1}`;
+    return `<option value="${i}">${esc(lbl)}</option>`;
+  }).join('');
+  if (prev !== '' && Number(prev) >= 0 && Number(prev) < meals.length) {
+    sel.value = prev;
+  }
+}
+
+function renderR24MealsList(px) {
+  if (!px.r24 || typeof px.r24 !== 'object') px.r24 = { comidas: [], smae: {}, diagnostico: '' };
+  if (!Array.isArray(px.r24.comidas) || !px.r24.comidas.length) {
+    px.r24.comidas = MEAL_NAMES.map((n) => ({ nombre: n, hora: '', texto: '' }));
+  }
+  const total = px.r24.comidas.length;
+  document.getElementById('r24-qual-body').innerHTML = px.r24.comidas.map((r, i) => {
+    const n = (r && r.nombre !== undefined) ? r.nombre : (MEAL_NAMES[i] || `Comida ${i + 1}`);
+    const lbl = n || `Comida ${i + 1}`;
+    return `<div class="meal-log-card">
+      <div class="meal-log-meta">
+        <div class="meal-log-head-row">
+          <span class="meal-icon-tile ${mealTileClass(i)}" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          <input class="meal-name-input" type="text" list="meal-name-presets" data-r24q-nombre="${i}" value="${esc(n)}" placeholder="Comida ${i + 1}" aria-label="Nombre de comida R24 ${i + 1}" />
+          <button type="button" class="meal-del-btn" data-r24q-del="${i}" title="${total > 1 ? 'Quitar comida' : 'Limpiar comida'}" aria-label="${total > 1 ? 'Quitar ' + esc(lbl) : 'Limpiar ' + esc(lbl)}">×</button>
+        </div>
+        <input class="modern-input" style="min-height:36px;padding:6px 10px" type="text" data-r24q-hora="${i}" value="${esc((r && r.hora) || '')}" placeholder="Horario" aria-label="Hora R24 de ${esc(lbl)}" />
+      </div>
+      <textarea class="modern-textarea" style="min-height:62px" data-r24q-texto="${i}" placeholder="Alimentos y porciones consumidas en ${esc(lbl.toLowerCase())}…">${esc((r && r.texto) || '')}</textarea>
+    </div>`;
+  }).join('');
+  syncR24MealSelect(px);
+}
+
 function renderStaticBuilders(px) {
   document.getElementById('clinical-signs-body').innerHTML = CLINICAL_REGIONS.map((r) => {
     const checked = (px.signos && px.signos[r.key]) || [];
@@ -701,42 +872,19 @@ function renderStaticBuilders(px) {
 
   renderBioTable(px);
 
-  document.getElementById('dieta-habitual-body').innerHTML = MEAL_NAMES.map((n, i) => {
-    const r = (px.dietaHabitual && px.dietaHabitual[i]) || { hora: '', texto: '' };
-    return `<div class="meal-log-card">
-      <div class="meal-log-meta">
-        <div class="meal-log-title">
-          <span class="meal-icon-tile ${mealTileClass(i)}" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          </span>
-          <span>${esc(n)}</span>
-        </div>
-        <input class="modern-input" style="min-height:36px;padding:6px 10px" type="text" data-dh-hora="${i}" value="${esc(r.hora)}" placeholder="Horario (ej. 08:30)" aria-label="Hora de ${esc(n)}" />
-      </div>
-      <textarea class="modern-textarea" style="min-height:62px" data-dh-texto="${i}" placeholder="Alimentos habituales en ${esc(n.toLowerCase())}…">${esc(r.texto)}</textarea>
-    </div>`;
-  }).join('');
+  const mealPresetsDl = document.getElementById('meal-name-presets');
+  if (mealPresetsDl && !mealPresetsDl.children.length && typeof MEAL_NAME_PRESETS !== 'undefined') {
+    mealPresetsDl.innerHTML = MEAL_NAME_PRESETS.map((m) => `<option value="${esc(m)}"></option>`).join('');
+  }
+
+  renderDietaHabitualList(px);
 
   document.getElementById('frecuencia-body').innerHTML = FREQ_GROUPS.map((g, i) => {
     const r = (px.frecuencia && px.frecuencia[i]) || { grupo: g, tipo: '', dias: '' };
     return `<tr><td class="cell-lbl">${esc(r.grupo || g)}</td><td><input class="cell-input" type="text" data-freq-tipo="${i}" value="${esc(r.tipo)}" /></td><td><input class="cell-input num" type="text" inputmode="decimal" data-freq-dias="${i}" value="${esc(r.dias)}" /></td></tr>`;
   }).join('');
 
-  document.getElementById('r24-qual-body').innerHTML = MEAL_NAMES.map((n, i) => {
-    const r = (px.r24.comidas && px.r24.comidas[i]) || { hora: '', texto: '' };
-    return `<div class="meal-log-card">
-      <div class="meal-log-meta">
-        <div class="meal-log-title">
-          <span class="meal-icon-tile ${mealTileClass(i)}" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          </span>
-          <span>${esc(n)}</span>
-        </div>
-        <input class="modern-input" style="min-height:36px;padding:6px 10px" type="text" data-r24q-hora="${i}" value="${esc(r.hora)}" placeholder="Horario" aria-label="Hora R24 de ${esc(n)}" />
-      </div>
-      <textarea class="modern-textarea" style="min-height:62px" data-r24q-texto="${i}" placeholder="Alimentos y porciones consumidas…">${esc(r.texto)}</textarea>
-    </div>`;
-  }).join('');
+  renderR24MealsList(px);
 
   const grpSel = document.getElementById('add-grupo');
   if (!grpSel.options.length) grpSel.innerHTML = SMAE_GROUPS.map((g) => `<option value="${g.id}">${esc(g.name)} (${g.kcal} kcal)</option>`).join('');
@@ -759,6 +907,31 @@ function updateComputedOutputs(px) {
   document.getElementById('hcn-subtitle').textContent = `${px.id.folio || 'Sin folio'} · ${px.id.fecha || todayISO()}`;
   document.getElementById('hcn-quick-summary').innerHTML = `<span class="kpi-pill">IMC <strong>${c.imc ? fmt(c.imc, 1) : '—'}</strong></span><span class="kpi-pill">ICC <strong>${c.icc ? fmt(c.icc, 2) : '—'}</strong></span><span class="kpi-pill">GET <strong>${c.vetPrescrito ? fmtInt(c.vetPrescrito) + ' kcal' : '—'}</strong></span>`;
   document.getElementById('r24-header-kpi').innerHTML = `<span class="kpi-pill">R24 <strong>${fmtInt(c.r24KcalSmae)} kcal</strong></span><span class="kpi-pill">Meta <strong>${c.vetPrescrito ? fmtInt(c.vetPrescrito) + ' kcal' : '—'}</strong></span>`;
+
+  // ABCD gathered-data summary strip in SOAP tab
+  const soapAbcd = document.getElementById('soap-abcd-summary');
+  if (soapAbcd) {
+    const aParts = [];
+    if (c.peso) aParts.push(`${fmt(c.peso, 1)} kg`);
+    if (c.imc) aParts.push(`IMC ${fmt(c.imc, 1)} (${c.imcCat})`);
+    if (c.fatPct > 0) aParts.push(`${fmt(c.fatPct, 1)}% grasa`);
+    const bioFilled = (px.bio || []).filter((b) => b && b.valor && String(b.valor).trim());
+    const bTxt = bioFilled.length
+      ? bioFilled.slice(0, 3).map((b) => `${b.nombre}: ${b.valor}`).join(' · ') + (bioFilled.length > 3 ? ` (+${bioFilled.length - 3})` : '')
+      : 'Sin laboratorios';
+    const sigCount = CLINICAL_REGIONS.reduce((acc, r) => acc + (((px.signos && px.signos[r.key]) || []).length), 0);
+    const vitTxt = [px.vitales && px.vitales.ta && `T/A ${px.vitales.ta}`, px.vitales && px.vitales.fc && `FC ${px.vitales.fc}`].filter(Boolean).join(' · ');
+    const cTxt = [sigCount ? `${sigCount} signo(s) clínico(s)` : 'Sin signos positivos', vitTxt].filter(Boolean).join(' · ');
+    const dhCount = (px.dietaHabitual || []).filter((m) => m && m.texto && m.texto.trim()).length;
+    const dhTotal = (px.dietaHabitual || []).length;
+    const r24Count = (px.r24 && px.r24.comidas || []).filter((m) => m && m.texto && m.texto.trim()).length;
+    const dTxt = `Hab: ${dhCount}/${dhTotal} comidas · R24: ${c.r24KcalSmae > 0 ? fmtInt(c.r24KcalSmae) + ' kcal' : (r24Count + ' comidas')}`;
+    soapAbcd.innerHTML = `
+      <div class="summary-tile"><span>A · Antropometría</span><strong>${esc(aParts.join(' · ') || 'Pendiente de captura')}</strong></div>
+      <div class="summary-tile"><span>B · Bioquímicos</span><strong>${esc(bTxt)}</strong></div>
+      <div class="summary-tile"><span>C · Clínicos y vitales</span><strong>${esc(cTxt)}</strong></div>
+      <div class="summary-tile"><span>D · Dieta habitual y R24</span><strong>${esc(dTxt)}</strong></div>`;
+  }
 
   // Sync sidebar quick facts
   const sideBody = document.getElementById('side-fact-body');
@@ -947,7 +1120,7 @@ function renderEverything() {
 }
 
 function applySheetVisibility(animate = true) {
-  ['inicio', 'hcn', 'r24', 'menu', 'entreno', 'soap'].forEach((s) => {
+  ['inicio', 'hcn', 'soap', 'r24', 'menu', 'entreno'].forEach((s) => {
     const el = document.getElementById(`sheet-${s}`);
     if (!el) return;
     const show = s === activeSheet;
@@ -1446,7 +1619,105 @@ function bindEvents() {
   document.getElementById('rec-search').addEventListener('input', renderRecipes);
   document.getElementById('rec-cat').addEventListener('change', renderRecipes);
 
-  // Agenda form
+  // Agenda patient autocomplete & form
+  let agSuggestItems = [];
+  let agHighlightIdx = -1;
+  let selectedAgendaPxId = '';
+  const agPxInput = document.getElementById('ag-px');
+  const agSuggestBox = document.getElementById('ag-px-suggest');
+
+  const closeAgendaSuggest = () => {
+    agHighlightIdx = -1;
+    if (agSuggestBox) agSuggestBox.hidden = true;
+    if (agPxInput) {
+      agPxInput.setAttribute('aria-expanded', 'false');
+      agPxInput.removeAttribute('aria-activedescendant');
+    }
+  };
+
+  const renderAgendaSuggest = () => {
+    if (!agPxInput || !agSuggestBox) return;
+    const rawQ = agPxInput.value || '';
+    agSuggestItems = getAgendaPatientSuggestions(rawQ, appState.patients, appState.appointments);
+    if (!agSuggestItems.length) {
+      closeAgendaSuggest();
+      return;
+    }
+    if (agHighlightIdx >= agSuggestItems.length) agHighlightIdx = agSuggestItems.length - 1;
+    agSuggestBox.innerHTML = agSuggestItems.map((it, idx) => {
+      const optId = `ag-px-opt-${idx}`;
+      const isHi = idx === agHighlightIdx;
+      const tileCls = goalTileClass(it.objetivo);
+      const subParts = [it.folio, it.edad ? `${it.edad} años` : '', it.objetivo].filter(Boolean);
+      return `<div role="option" id="${optId}" aria-selected="${isHi}" class="px-suggest-item ${isHi ? 'is-highlighted' : ''}" data-ag-pick="${idx}">
+        <span class="px-suggest-avatar ${tileCls}" aria-hidden="true">${esc(patientInitials(it.nombre))}</span>
+        <span class="px-suggest-main">
+          <span class="px-suggest-name">${highlightMatchHtml(it.nombre, rawQ)}</span>
+          <span class="px-suggest-sub">${esc(subParts.join(' · ') || 'Paciente guardado')}</span>
+        </span>
+      </div>`;
+    }).join('');
+    agSuggestBox.hidden = false;
+    agPxInput.setAttribute('aria-expanded', 'true');
+    if (agHighlightIdx >= 0) agPxInput.setAttribute('aria-activedescendant', `ag-px-opt-${agHighlightIdx}`);
+    else agPxInput.removeAttribute('aria-activedescendant');
+  };
+
+  const pickAgendaSuggestion = (idx) => {
+    const item = agSuggestItems[idx];
+    if (!item || !agPxInput) return;
+    agPxInput.value = item.nombre;
+    selectedAgendaPxId = item.idKey || '';
+    closeAgendaSuggest();
+    agPxInput.focus();
+  };
+
+  if (agPxInput && agSuggestBox) {
+    agPxInput.addEventListener('focus', () => {
+      agHighlightIdx = -1;
+      renderAgendaSuggest();
+    });
+    agPxInput.addEventListener('input', () => {
+      selectedAgendaPxId = '';
+      agHighlightIdx = -1;
+      renderAgendaSuggest();
+    });
+    agPxInput.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'ArrowDown') {
+        if (agSuggestBox.hidden) renderAgendaSuggest();
+        if (agSuggestItems.length) {
+          e.preventDefault();
+          agHighlightIdx = (agHighlightIdx + 1) % agSuggestItems.length;
+          renderAgendaSuggest();
+        }
+      } else if (e.key === 'ArrowUp') {
+        if (agSuggestBox.hidden) renderAgendaSuggest();
+        if (agSuggestItems.length) {
+          e.preventDefault();
+          agHighlightIdx = agHighlightIdx <= 0 ? agSuggestItems.length - 1 : agHighlightIdx - 1;
+          renderAgendaSuggest();
+        }
+      } else if (e.key === 'Enter' && !agSuggestBox.hidden && agHighlightIdx >= 0) {
+        e.preventDefault();
+        pickAgendaSuggestion(agHighlightIdx);
+      } else if (e.key === 'Escape' && !agSuggestBox.hidden) {
+        e.preventDefault();
+        closeAgendaSuggest();
+      }
+    });
+    agPxInput.addEventListener('blur', () => {
+      setTimeout(closeAgendaSuggest, 150);
+    });
+    agSuggestBox.addEventListener('mousedown', (e) => {
+      if (e.target.closest('[data-ag-pick]')) e.preventDefault();
+    });
+    agSuggestBox.addEventListener('click', (e) => {
+      const opt = e.target.closest('[data-ag-pick]');
+      if (opt) pickAgendaSuggestion(Number(opt.dataset.agPick));
+    });
+  }
+
   document.getElementById('agenda-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const name = document.getElementById('ag-px').value.trim();
@@ -1454,8 +1725,23 @@ function bindEvents() {
     const hora = document.getElementById('ag-hora').value || '10:00';
     const tipo = document.getElementById('ag-tipo').value;
     if (!name) return;
-    appState.appointments.push({ id: uid('cita'), patientId: '', patientName: name, fecha, hora, tipo, estado: 'Pendiente', notas: '' });
+    const matchedPx = appState.patients.find((p) =>
+      (selectedAgendaPxId && p.idKey === selectedAgendaPxId && foldAccents(p.id.nombre) === foldAccents(name)) ||
+      (p.id && p.id.nombre && foldAccents(p.id.nombre) === foldAccents(name))
+    );
+    appState.appointments.push({
+      id: uid('cita'),
+      patientId: matchedPx ? matchedPx.idKey : '',
+      patientName: matchedPx ? matchedPx.id.nombre.trim() : name,
+      fecha,
+      hora,
+      tipo,
+      estado: 'Pendiente',
+      notas: '',
+    });
+    selectedAgendaPxId = '';
     document.getElementById('ag-px').value = '';
+    closeAgendaSuggest();
     persistNow(); renderHome(); showToast('Cita agendada');
   });
 
@@ -1480,7 +1766,11 @@ function bindEvents() {
   document.getElementById('r24-adder-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const px = currentPx();
-    const tIdx = Number(document.getElementById('add-tiempo').value);
+    if (!Array.isArray(px.r24.comidas) || !px.r24.comidas.length) {
+      px.r24.comidas = MEAL_NAMES.map((n) => ({ nombre: n, hora: '', texto: '' }));
+    }
+    const rawIdx = Number(document.getElementById('add-tiempo').value);
+    const tIdx = px.r24.comidas[rawIdx] ? rawIdx : 0;
     const alimento = document.getElementById('add-alimento').value.trim();
     const gid = document.getElementById('add-grupo').value;
     const eq = parseNum(document.getElementById('add-eq').value);
@@ -1491,7 +1781,9 @@ function bindEvents() {
     px.r24.smae[gid].eq = Number((parseNum(px.r24.smae[gid].eq) + eq).toFixed(2));
     px.r24.smae[gid].notas = px.r24.smae[gid].notas ? `${px.r24.smae[gid].notas}, ${alimento}` : alimento;
     document.getElementById('add-alimento').value = ''; document.getElementById('add-eq').value = '1';
-    renderStaticBuilders(px); renderR24SmaeGrid(px); updateComputedOutputs(px); scheduleSave();
+    renderR24MealsList(px);
+    document.getElementById('add-tiempo').value = String(tIdx);
+    renderR24SmaeGrid(px); updateComputedOutputs(px); scheduleSave();
     showToast(`+${eq} eq en ${SMAE_GROUPS.find((g) => g.id === gid).name}`);
   });
 
@@ -1504,10 +1796,12 @@ function bindEvents() {
     else if (t.dataset.signNote) px.signosNotas[t.dataset.signNote] = t.value;
     else if (t.dataset.bioF !== undefined) px.bio[Number(t.dataset.bioI)][t.dataset.bioF] = t.value;
     else if (t.dataset.histNote !== undefined) px.history[Number(t.dataset.histNote)].nota = t.value;
+    else if (t.dataset.dhNombre !== undefined) px.dietaHabitual[Number(t.dataset.dhNombre)].nombre = t.value;
     else if (t.dataset.dhHora !== undefined) px.dietaHabitual[Number(t.dataset.dhHora)].hora = t.value;
     else if (t.dataset.dhTexto !== undefined) px.dietaHabitual[Number(t.dataset.dhTexto)].texto = t.value;
     else if (t.dataset.freqTipo !== undefined) px.frecuencia[Number(t.dataset.freqTipo)].tipo = t.value;
     else if (t.dataset.freqDias !== undefined) px.frecuencia[Number(t.dataset.freqDias)].dias = t.value;
+    else if (t.dataset.r24qNombre !== undefined) { px.r24.comidas[Number(t.dataset.r24qNombre)].nombre = t.value; syncR24MealSelect(px); }
     else if (t.dataset.r24qHora !== undefined) px.r24.comidas[Number(t.dataset.r24qHora)].hora = t.value;
     else if (t.dataset.r24qTexto !== undefined) px.r24.comidas[Number(t.dataset.r24qTexto)].texto = t.value;
     else if (t.dataset.r24Eq) { if (!px.r24.smae[t.dataset.r24Eq]) px.r24.smae[t.dataset.r24Eq] = { eq: 0, notas: '' }; px.r24.smae[t.dataset.r24Eq].eq = parseNum(t.value); }
@@ -1546,6 +1840,7 @@ function bindEvents() {
       const idx = arr.indexOf(t.dataset.signLabel);
       if (t.checked && idx === -1) arr.push(t.dataset.signLabel);
       if (!t.checked && idx !== -1) arr.splice(idx, 1);
+      updateComputedOutputs(px);
       scheduleSave(); return;
     }
     if (t.id === 'chk-sumar-entreno') { px.req.sumarEntreno = t.checked; updateComputedOutputs(px); scheduleSave(); return; }
@@ -1564,6 +1859,11 @@ function bindEvents() {
 
   ws.addEventListener('click', (e) => {
     const px = currentPx();
+    const gotoSheetBtn = e.target.closest('[data-goto-sheet]');
+    if (gotoSheetBtn) {
+      navigateToSheet(gotoSheetBtn.dataset.gotoSheet, gotoSheetBtn.dataset.gotoSec || '');
+      return;
+    }
     const openPx = e.target.closest('[data-open-px]');
     if (openPx) {
       appState.activeId = openPx.dataset.openPx;
@@ -1583,8 +1883,83 @@ function bindEvents() {
     const agDel = e.target.closest('[data-ag-del]');
     if (agDel) { appState.appointments = appState.appointments.filter((x) => x.id !== agDel.dataset.agDel); persistNow(); renderHome(); return; }
 
-    if (e.target.closest('#btn-add-bio')) { px.bio.push({ nombre: '', valor: '', ref: '', interp: '' }); renderBioTable(px); scheduleSave(); return; }
-    const bioDel = e.target.closest('[data-bio-del]'); if (bioDel) { px.bio.splice(Number(bioDel.dataset.bioDel), 1); renderBioTable(px); scheduleSave(); return; }
+    // Dynamic meals in Dieta habitual
+    if (e.target.closest('#btn-add-dh-meal, #btn-add-dh-meal-bottom')) {
+      if (!Array.isArray(px.dietaHabitual)) px.dietaHabitual = [];
+      const suggested = nextSuggestedMealName(px.dietaHabitual);
+      px.dietaHabitual.push({ nombre: suggested, hora: '', texto: '' });
+      px.dieteticos.numComidas = String(px.dietaHabitual.length);
+      syncBoundInputs(px);
+      renderDietaHabitualList(px);
+      updateComputedOutputs(px);
+      scheduleSave();
+      const newIdx = px.dietaHabitual.length - 1;
+      const inp = document.querySelector(`[data-dh-nombre="${newIdx}"]`);
+      if (inp) { inp.focus(); if (typeof inp.select === 'function') inp.select(); }
+      showToast(`+ ${suggested} agregada a dieta habitual`);
+      return;
+    }
+    const dhDel = e.target.closest('[data-dh-del]');
+    if (dhDel) {
+      const idx = Number(dhDel.dataset.dhDel);
+      if (px.dietaHabitual.length > 1) {
+        px.dietaHabitual.splice(idx, 1);
+        px.dieteticos.numComidas = String(px.dietaHabitual.length);
+        syncBoundInputs(px);
+        showToast('Comida eliminada de dieta habitual');
+      } else {
+        px.dietaHabitual[0] = { nombre: 'Desayuno', hora: '', texto: '' };
+        showToast('Comida limpiada');
+      }
+      renderDietaHabitualList(px);
+      updateComputedOutputs(px);
+      scheduleSave();
+      return;
+    }
+
+    // Dynamic meals in R24
+    if (e.target.closest('#btn-add-r24-meal, #btn-add-r24-meal-bottom')) {
+      if (!Array.isArray(px.r24.comidas)) px.r24.comidas = [];
+      const suggested = nextSuggestedMealName(px.r24.comidas);
+      px.r24.comidas.push({ nombre: suggested, hora: '', texto: '' });
+      renderR24MealsList(px);
+      const newIdx = px.r24.comidas.length - 1;
+      const sel = document.getElementById('add-tiempo');
+      if (sel) sel.value = String(newIdx);
+      updateComputedOutputs(px);
+      scheduleSave();
+      const inp = document.querySelector(`[data-r24q-nombre="${newIdx}"]`);
+      if (inp) { inp.focus(); if (typeof inp.select === 'function') inp.select(); }
+      showToast(`+ ${suggested} agregada al R24`);
+      return;
+    }
+    const r24qDel = e.target.closest('[data-r24q-del]');
+    if (r24qDel) {
+      const idx = Number(r24qDel.dataset.r24qDel);
+      if (px.r24.comidas.length > 1) {
+        px.r24.comidas.splice(idx, 1);
+        showToast('Comida eliminada del R24');
+      } else {
+        px.r24.comidas[0] = { nombre: 'Desayuno', hora: '', texto: '' };
+        showToast('Comida limpiada');
+      }
+      renderR24MealsList(px);
+      updateComputedOutputs(px);
+      scheduleSave();
+      return;
+    }
+
+    if (e.target.closest('#btn-gen-antro-interp')) {
+      px.antro.interpretacion = draftAntroInterp(px);
+      syncBoundInputs(px);
+      updateComputedOutputs(px);
+      scheduleSave();
+      showToast('Interpretación integral generada');
+      return;
+    }
+
+    if (e.target.closest('#btn-add-bio')) { px.bio.push({ nombre: '', valor: '', ref: '', interp: '' }); renderBioTable(px); updateComputedOutputs(px); scheduleSave(); return; }
+    const bioDel = e.target.closest('[data-bio-del]'); if (bioDel) { px.bio.splice(Number(bioDel.dataset.bioDel), 1); renderBioTable(px); updateComputedOutputs(px); scheduleSave(); return; }
 
     if (e.target.closest('#btn-save-snapshot')) {
       const c = computeAll(px);
