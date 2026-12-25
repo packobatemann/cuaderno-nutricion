@@ -1159,10 +1159,49 @@ function autoDistributeSmae(px) {
 }
 
 /* =========================================================================
-   PURE INLINE SVG CHARTS — SOMATOCARTA & EVOLUCIÓN
+   PURE INLINE SVG CHARTS — SPARKLINES, SOMATOCARTA & EVOLUCIÓN (ONYX DARK)
    ========================================================================= */
+function renderOnyxSparklineSvg(points, uidSuffix = 'sp') {
+  const arr = Array.isArray(points) && points.length >= 2 ? points.map((v) => Number(v) || 0) : [42, 48, 45, 56, 53, 64, 62, 74, 78];
+  const W = 200, H = 56, padX = 6, padY = 9;
+  let minV = Math.min(...arr), maxV = Math.max(...arr);
+  if (minV === maxV) { minV -= 1; maxV += 1; }
+  const plotW = W - padX * 2, plotH = H - padY * 2;
+  const coords = arr.map((v, i) => ({
+    x: padX + (i / (arr.length - 1)) * plotW,
+    y: padY + ((maxV - v) / (maxV - minV)) * plotH,
+  }));
+
+  // Smooth quadratic mid-point path matching Stitch sparklines
+  let d = `M ${coords[0].x.toFixed(1)},${coords[0].y.toFixed(1)}`;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const p0 = coords[i];
+    const p1 = coords[i + 1];
+    const mx = ((p0.x + p1.x) / 2).toFixed(1);
+    const my = ((p0.y + p1.y) / 2).toFixed(1);
+    d += ` Q ${p0.x.toFixed(1)},${p0.y.toFixed(1)} ${mx},${my}`;
+  }
+  const last = coords[coords.length - 1];
+  d += ` T ${last.x.toFixed(1)},${last.y.toFixed(1)}`;
+  const areaD = `${d} L ${last.x.toFixed(1)},${H} L ${coords[0].x.toFixed(1)},${H} Z`;
+  const gradId = `onyxSparkGrad_${String(uidSuffix).replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#9D79FF" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="#9D79FF" stop-opacity="0.0"/>
+      </linearGradient>
+    </defs>
+    <path d="${areaD}" fill="url(#${gradId})"/>
+    <path d="${d}" fill="none" stroke="#9D79FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="7.5" fill="#9D79FF" fill-opacity="0.28"/>
+    <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="3.8" fill="#B598FF" stroke="#F8F7FA" stroke-width="1.2"/>
+  </svg>`;
+}
+
 function renderSomatocartaSvg(somato) {
-  // Coordinate system mapping Heath-Carter (X in [-8,8], Y in [-10,16]) to SVG 320x260
+  // Coordinate system mapping Heath-Carter (X in [-8,8], Y in [-10,16]) to SVG 320x250
   const W = 320, H = 250;
   const cx = 160, cy = 168;
   const sx = 16.5, sy = 8.4;
@@ -1182,27 +1221,27 @@ function renderSomatocartaSvg(somato) {
     const px = Math.max(24, Math.min(W - 24, mapX(somato.x)));
     const py = Math.max(22, Math.min(H - 22, mapY(somato.y)));
     pointSvg = `
-      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="12" fill="#276E48" fill-opacity="0.20"/>
-      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="#276E48" stroke="#FFFFFF" stroke-width="2"/>
-      <text x="${(px + (somato.x > 3 ? -10 : 12)).toFixed(1)}" y="${(py - 8).toFixed(1)}" font-size="11.5" font-weight="700" fill="#15191D" text-anchor="${somato.x > 3 ? 'end' : 'start'}">${esc(somato.x.toFixed(1))}, ${esc(somato.y.toFixed(1))}</text>`;
+      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="13" fill="#9D79FF" fill-opacity="0.28"/>
+      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="#9D79FF" stroke="#F8F7FA" stroke-width="2"/>
+      <text x="${(px + (somato.x > 3 ? -10 : 12)).toFixed(1)}" y="${(py - 8).toFixed(1)}" font-size="11.5" font-weight="700" fill="#F8F7FA" text-anchor="${somato.x > 3 ? 'end' : 'start'}">${esc(somato.x.toFixed(1))}, ${esc(somato.y.toFixed(1))}</text>`;
   } else {
-    pointSvg = `<text x="${cx}" y="${mapY(1.2)}" font-size="10.5" font-weight="600" fill="#276E48" text-anchor="middle">Faltan diámetros/perímetros</text>
-      <text x="${cx}" y="${mapY(-0.8)}" font-size="10" fill="#6C7580" text-anchor="middle">para ubicar el punto en el triángulo</text>`;
+    pointSvg = `<text x="${cx}" y="${mapY(1.2)}" font-size="10.5" font-weight="600" fill="#C4AEFF" text-anchor="middle">Faltan diámetros/perímetros</text>
+      <text x="${cx}" y="${mapY(-0.8)}" font-size="10" fill="#AEADB1" text-anchor="middle">para ubicar el punto en el triángulo</text>`;
   }
 
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Somatocarta Heath-Carter">
     <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>
-    <path d="${path}" fill="#E5F4EA" fill-opacity="0.72" stroke="#8AC39D" stroke-width="1.8"/>
-    <line x1="${mapX(-8)}" y1="${cy}" x2="${mapX(8)}" y2="${cy}" stroke="#CFD8DF" stroke-dasharray="4 3" stroke-width="1.1"/>
-    <line x1="${cx}" y1="${mapY(-10)}" x2="${cx}" y2="${mapY(14)}" stroke="#CFD8DF" stroke-dasharray="4 3" stroke-width="1.1"/>
-    <text x="${mesoPt[0]}" y="${mesoPt[1] - 10}" font-size="10.5" font-weight="700" fill="#1E5738" text-anchor="middle">MESOMORFIA (músculo)</text>
-    <text x="${endoPt[0] + 2}" y="${endoPt[1] + 18}" font-size="10" font-weight="700" fill="#8C5811" text-anchor="start">ENDOMORFIA (grasa)</text>
-    <text x="${ectoPt[0] - 2}" y="${ectoPt[1] + 18}" font-size="10" font-weight="700" fill="#1D498A" text-anchor="end">ECTOMORFIA (lineal)</text>
+    <path d="${path}" fill="#261E3D" fill-opacity="0.72" stroke="#6E56B8" stroke-width="1.8"/>
+    <line x1="${mapX(-8)}" y1="${cy}" x2="${mapX(8)}" y2="${cy}" stroke="#3D3A49" stroke-dasharray="4 3" stroke-width="1.1"/>
+    <line x1="${cx}" y1="${mapY(-10)}" x2="${cx}" y2="${mapY(14)}" stroke="#3D3A49" stroke-dasharray="4 3" stroke-width="1.1"/>
+    <text x="${mesoPt[0]}" y="${mesoPt[1] - 10}" font-size="10.5" font-weight="700" fill="#61DF84" text-anchor="middle">MESOMORFIA (músculo)</text>
+    <text x="${endoPt[0] + 2}" y="${endoPt[1] + 18}" font-size="10" font-weight="700" fill="#FFC047" text-anchor="start">ENDOMORFIA (grasa)</text>
+    <text x="${ectoPt[0] - 2}" y="${ectoPt[1] + 18}" font-size="10" font-weight="700" fill="#B79CFF" text-anchor="end">ECTOMORFIA (lineal)</text>
     ${pointSvg}
   </svg>`;
 }
 
-function renderEvolutionChartSvg(history, metricKey, unit, color = '#276E48') {
+function renderEvolutionChartSvg(history, metricKey, unit, color = '#9D79FF') {
   const rows = (history || [])
     .map((h) => ({ fecha: h.fecha || '', val: parseNum(h[metricKey]) }))
     .filter((r) => r.val > 0)
@@ -1211,7 +1250,7 @@ function renderEvolutionChartSvg(history, metricKey, unit, color = '#276E48') {
   const W = 380, H = 190, padL = 42, padR = 20, padT = 22, padB = 34;
   if (!rows.length) {
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sin datos de evolución">
-      <text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="12" fill="#6C7580">Guarda al menos 2 mediciones para ver la curva</text>
+      <text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="12" fill="#AEADB1">Guarda al menos 2 mediciones para ver la curva</text>
     </svg>`;
   }
   const vals = rows.map((r) => r.val);
@@ -1232,23 +1271,24 @@ function renderEvolutionChartSvg(history, metricKey, unit, color = '#276E48') {
   const gridLines = [0, 0.5, 1].map((t) => {
     const v = maxV - t * (maxV - minV);
     const y = padT + t * plotH;
-    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#E6EAEE" stroke-width="1.2"/>
-            <text x="${padL - 6}" y="${(y + 4).toFixed(1)}" font-size="10.5" fill="#5E6771" text-anchor="end">${v.toFixed(1)}</text>`;
+    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#2B2A31" stroke-width="1.2"/>
+            <text x="${padL - 6}" y="${(y + 4).toFixed(1)}" font-size="10.5" fill="#AEADB1" text-anchor="end">${v.toFixed(1)}</text>`;
   }).join('');
 
   const dots = rows.map((r, i) => {
     const x = xOf(i), y = yOf(r.val);
     const shortDate = r.fecha ? r.fecha.slice(5) : `#${i + 1}`;
     return `
-      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${color}" stroke="#FFFFFF" stroke-width="2"/>
-      <text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" font-size="10.5" font-weight="600" fill="#15191D" text-anchor="middle">${r.val.toFixed(1)}${unit}</text>
-      <text x="${x.toFixed(1)}" y="${H - 12}" font-size="10" fill="#6C7580" text-anchor="middle">${esc(shortDate)}</text>`;
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="${color}" fill-opacity="0.22"/>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${color}" stroke="#F8F7FA" stroke-width="1.6"/>
+      <text x="${x.toFixed(1)}" y="${(y - 10).toFixed(1)}" font-size="10.5" font-weight="700" fill="#F8F7FA" text-anchor="middle">${r.val.toFixed(1)}${unit}</text>
+      <text x="${x.toFixed(1)}" y="${H - 12}" font-size="10" fill="#AEADB1" text-anchor="middle">${esc(shortDate)}</text>`;
   }).join('');
 
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfica de evolución">
     ${gridLines}
-    ${areaPts ? `<polygon points="${areaPts}" fill="${color}" fill-opacity="0.11"/>` : ''}
-    ${rows.length > 1 ? `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+    ${areaPts ? `<polygon points="${areaPts}" fill="${color}" fill-opacity="0.18"/>` : ''}
+    ${rows.length > 1 ? `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
     ${dots}
   </svg>`;
 }

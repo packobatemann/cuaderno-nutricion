@@ -6,6 +6,8 @@ let appState = normalizeState(null);
 let activeSheet = 'inicio';
 let activeMenuDay = 'all';
 let exportMode = 'integral';
+let activeWorkoutSessionIdx = 0;
+let activeWorkoutExIdx = 0;
 let saveTimer = null;
 let idbInstance = null;
 let deferredInstallPrompt = null;
@@ -313,34 +315,178 @@ function syncBoundInputs(px) {
   if (chkInt) chkInt.checked = px.plan.incluirIntercambios !== false;
 }
 
+/* ── Onyx helpers: clinical readiness, workout stepper, profile hero ── */
+function computePatientProgressPct(px, c) {
+  if (!px) return 0;
+  const hasTxt = (arr) => (arr || []).some((m) => m && m.texto && String(m.texto).trim());
+  const milestones = [
+    Boolean(c.peso > 0 && c.tallaCm > 0),
+    Boolean(c.fatPct > 0),
+    hasTxt(px.dietaHabitual) || hasTxt(px.r24 && px.r24.comidas) || c.r24KcalSmae > 0,
+    Boolean(c.vetPrescrito > 0 && c.distTotalEq > 0),
+    (px.pes || []).some((x) => x && (x.p || x.e || x.s)) || Boolean(px.soap && Object.values(px.soap).some((v) => String(v || '').trim())),
+    ((px.plan && px.plan.dias) || []).some((d) => (d.comidas || []).some((m) => m && m.platillo && m.platillo.trim())) || ((px.workout && px.workout.sesiones) || []).length > 0,
+  ];
+  return Math.round((milestones.filter(Boolean).length / milestones.length) * 100);
+}
+
+function renderWorkoutStepper(px) {
+  const wrap = document.getElementById('workout-stepper-wrap');
+  if (!wrap) return;
+  const sesiones = (px.workout && px.workout.sesiones) || [];
+  if (!sesiones.length) { wrap.innerHTML = ''; return; }
+  activeWorkoutSessionIdx = Math.max(0, Math.min(activeWorkoutSessionIdx, sesiones.length - 1));
+  const ses = sesiones[activeWorkoutSessionIdx];
+  const exs = ses.ejercicios || [];
+  const dayPills = sesiones.map((s, idx) => `<button type="button" class="day-btn" data-wk-step-ses="${idx}" aria-pressed="${idx === activeWorkoutSessionIdx}">Día ${idx + 1}${s.dia ? ' · ' + esc(s.dia) : ''}</button>`).join('');
+  if (!exs.length) {
+    wrap.innerHTML = `<div class="onyx-stepper-card"><div class="day-tabs" style="margin-bottom:12px">${dayPills}</div><p style="color:var(--muted);margin:0">Este día aún no tiene ejercicios. Agrégalos en la tabla de abajo con “+ Ejercicio”.</p></div>`;
+    return;
+  }
+  activeWorkoutExIdx = Math.max(0, Math.min(activeWorkoutExIdx, exs.length - 1));
+  const ex = exs[activeWorkoutExIdx];
+  const pct = Math.round(((activeWorkoutExIdx + 1) / exs.length) * 100);
+  const isLast = activeWorkoutExIdx === exs.length - 1;
+  wrap.innerHTML = `
+    <div class="onyx-stepper-card" aria-live="polite">
+      <div class="day-tabs" style="margin-bottom:14px">${dayPills}</div>
+      <div class="onyx-stepper-meta">
+        <span>Ejercicio ${activeWorkoutExIdx + 1} de ${exs.length} · ${esc(ses.nombre || ses.dia || 'Sesión')}</span>
+        <span class="badge badge-neutral">${isLast ? 'Último' : 'En curso'}</span>
+      </div>
+      <div class="onyx-progress-track" role="progressbar" aria-label="Progreso de la rutina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div class="onyx-progress-fill" style="width:${pct}%"></div></div>
+      <h3 class="onyx-stepper-title">${esc(ex.nombre || 'Ejercicio')}</h3>
+      <p class="onyx-stepper-cue">${esc(ex.notas || 'Mantén control postural, rango completo de movimiento y tempo controlado en cada repetición.')}</p>
+      <div class="onyx-equip-chips">
+        <span class="onyx-equip-chip">${esc(ex.series || '3')} series × ${esc(ex.reps || '10')} reps</span>
+        <span class="onyx-equip-chip">Carga: ${esc(ex.carga || 'RIR 2')}</span>
+        <span class="onyx-equip-chip">Descanso: ${esc(ex.descanso || '60–90 s')}</span>
+        <span class="onyx-equip-chip">Grupo: ${esc(ex.grupo || 'General')}</span>
+        <a class="onyx-equip-chip" href="${esc(ex.videoUrl || ytSearchUrl(ex.nombre))}" target="_blank" rel="noopener">▶ Ver técnica</a>
+      </div>
+      <div class="onyx-stepper-nav">
+        <button type="button" class="btn" style="width:100%" data-wk-step-move="-1" ${activeWorkoutExIdx === 0 ? 'disabled' : ''}>‹ Anterior</button>
+        <button type="button" class="btn btn-accent" style="width:100%" data-wk-step-move="1">${isLast ? 'Siguiente día ›' : 'Siguiente ›'}</button>
+      </div>
+    </div>`;
+}
+
+function renderOnyxProfileAndOverview(px, c) {
+  const hero = document.getElementById('hcn-profile-hero');
+  if (hero) {
+    hero.innerHTML = `
+      <div class="onyx-profile-orb" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 16 0v1"/></svg></div>
+      <h2 class="onyx-profile-name">${esc((px.id.nombre && px.id.nombre.trim()) || 'Paciente nuevo')}</h2>
+      <div class="onyx-profile-sub">${esc(px.id.objetivoTag || 'Evaluación clínica')} (${c.vetPrescrito ? fmtInt(c.vetPrescrito) + ' kcal' : 'GET pendiente'}) · ${esc(px.id.folio || 'HCN')}</div>
+      <div class="onyx-profile-tri">
+        <div><strong>${c.peso ? fmt(c.peso, 1) + ' kg' : '—'}</strong><span>Peso</span></div>
+        <div><strong>${c.fatPct > 0 ? fmt(c.fatPct, 1) + '%' : '—'}</strong><span>Grasa</span></div>
+        <div><strong>${c.masaLibreGrasa > 0 ? fmt(c.masaLibreGrasa, 1) + ' kg' : '—'}</strong><span>Masa (MLG)</span></div>
+      </div>
+      <button type="button" class="btn btn-accent btn-lg-pill" data-goto-sheet="soap">Continuar a PES y Nota SOAP →</button>`;
+  }
+  const ov = document.getElementById('r24-onyx-overview');
+  if (ov) {
+    const protNow = c.distTotalP || c.r24P || 0;
+    const protPct = c.metaP ? Math.round((protNow / c.metaP) * 100) : 0;
+    const kcalNow = c.distTotalKcal || c.r24KcalSmae || 0;
+    const kcalPct = c.vetPrescrito ? Math.round((kcalNow / c.vetPrescrito) * 100) : 0;
+    const activeRows = (c.distRows || []).filter((r) => r.sumEq > 0);
+    const mini = (lbl, val, pct, foot) => `
+      <div class="onyx-goal-mini">
+        <div class="g-lbl">${lbl}</div>
+        <div class="g-val">${val}</div>
+        <div class="stat-goal-bar"><div class="stat-goal-fill" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>
+        <div class="stat-foot"><span class="stat-foot-pct">${pct}%</span><span class="stat-foot-sub">⚑ ${foot}</span></div>
+      </div>`;
+    const distTxt = activeRows.length
+      ? activeRows.slice(0, 4).map((r) => `${fmtEq(r.sumEq)} ${r.g.name}`).join(', ') + (activeRows.length > 4 ? '…' : '')
+      : 'Usa “Auto-cuadrar equivalentes SMAE” abajo';
+    const pes0 = (px.pes || []).find((x) => x && (x.p || x.e));
+    const pesTxt = pes0 ? `${pes0.p || '[P]'} rel. a ${pes0.e || '[E]'}` : (c.vetPrescrito && c.r24KcalSmae ? `R24 cubre ${kcalPct}% del GET` : 'Pendiente en pestaña SOAP');
+    ov.innerHTML = `
+      <div class="onyx-goals-trio">
+        ${mini('Proteína meta', c.metaP ? fmt(c.metaP, 0) + 'g' : '—', protPct, c.peso && c.metaP ? fmt(c.metaP / c.peso, 1) + ' g/kg' : 'meta')}
+        ${mini('Porciones SMAE', `${fmtEq(c.distTotalEq || c.r24Eq || 0)} eq`, kcalPct, `${activeRows.length} grupos`)}
+        ${mini('Calorías meta', c.vetPrescrito ? fmtInt(c.vetPrescrito) : '—', kcalPct, 'kcal/día')}
+      </div>
+      <div class="onyx-kv-summary-card">
+        <div class="onyx-kv-row"><span class="onyx-kv-key">Fórmula energética</span><span class="onyx-kv-val">${esc(c.activeEq.label)} · ${c.vetPrescrito ? fmtInt(c.vetPrescrito) + ' kcal GET' : 'Pendiente'}</span></div>
+        <div class="onyx-kv-row"><span class="onyx-kv-key">Distribución de equivalentes</span><span class="onyx-kv-val">${esc(distTxt)}</span></div>
+        <div class="onyx-kv-row"><span class="onyx-kv-key">Diagnóstico PES</span><span class="onyx-kv-val">${esc(pesTxt)}</span></div>
+      </div>`;
+  }
+}
+
 /* ── TAB 1: INICIO ── */
 function renderHome() {
   const prof = appState.profile || defaultProfile();
   document.getElementById('home-title').textContent = prof.consultorio || 'NutriIA';
   document.getElementById('home-subtitle').textContent = [prof.nombre, prof.especialidad].filter(Boolean).join(' · ') || 'Plataforma clínica de nutrición, evaluación antropométrica y entrenamiento';
 
-  const totalPx = appState.patients.length;
-  const totalRec = RECIPE_CATALOG.length + (appState.customRecipes || []).length;
-  const totalEx = EXERCISE_CATALOG.length;
-  const upcoming = (appState.appointments || []).filter((a) => a.fecha >= todayISO() && a.estado !== 'Cancelada').length;
+  const hr = new Date().getHours();
+  const greetEl = document.getElementById('home-greeting');
+  if (greetEl) greetEl.textContent = `${hr < 12 ? 'Buen día' : (hr < 19 ? 'Buenas tardes' : 'Buenas noches')} · Modo Nutriólogo`;
 
-  document.getElementById('home-stats').innerHTML = `
+  const totalPx = appState.patients.length;
+  const upcoming = (appState.appointments || []).filter((a) => a.fecha >= todayISO() && a.estado !== 'Cancelada').length;
+  const actPx = currentPx();
+  const actC = computeAll(actPx);
+  const progPct = computePatientProgressPct(actPx, actC);
+  const soapReadyCount = appState.patients.filter((p) =>
+    (p.pes || []).some((x) => x && (x.p || x.e || x.s)) ||
+    (p.soap && Object.values(p.soap).some((v) => String(v || '').trim()))
+  ).length;
+  const adeqDisplay = actC.distTotalKcal && actC.vetPrescrito
+    ? Math.round((actC.distTotalKcal / actC.vetPrescrito) * 100)
+    : (actC.r24KcalSmae && actC.vetPrescrito ? Math.round((actC.r24KcalSmae / actC.vetPrescrito) * 100) : progPct);
+
+  // Featured active patient hero card (Onyx Dashboard)
+  const hero = document.getElementById('home-hero-card');
+  if (hero) {
+    const agua = (actPx.dieteticos && actPx.dieteticos.aguaDia) || '—';
+    const porciones = actC.distTotalEq > 0 ? `${fmtEq(actC.distTotalEq)} eq` : `${(actPx.dietaHabitual || []).length} tiempos`;
+    const entreno = actC.workoutMetrics.count > 0 ? `${actC.workoutMetrics.count} días/sem` : 'Por iniciar';
+    hero.innerHTML = `
+      <div class="onyx-eyebrow">Paciente activo · Progreso clínico</div>
+      <h2 class="onyx-hero-name">${esc((actPx.id.nombre && actPx.id.nombre.trim()) || 'Paciente nuevo')}</h2>
+      <div class="onyx-hero-sub">${esc(actPx.id.objetivoTag || 'Evaluación general')} · Meta ${actC.vetPrescrito ? fmtInt(actC.vetPrescrito) + ' kcal/día' : 'pendiente'}</div>
+      <div class="onyx-progress-block">
+        <div class="onyx-progress-label"><span>Avance del expediente y plan</span><strong>${progPct}%</strong></div>
+        <div class="onyx-progress-track" role="progressbar" aria-label="Avance del expediente" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progPct}"><div class="onyx-progress-fill has-knob" style="width:${progPct}%"></div></div>
+      </div>
+      <div class="onyx-hero-metrics">
+        <div class="onyx-hero-metric"><strong>${esc(agua)}</strong><span>Hidratación</span></div>
+        <div class="onyx-hero-metric"><strong>${esc(porciones)}</strong><span>Porciones</span></div>
+        <div class="onyx-hero-metric"><strong>${esc(entreno)}</strong><span>Entreno</span></div>
+      </div>
+      <div class="onyx-hero-actions">
+        <button type="button" class="btn btn-accent" data-goto-sheet="hcn">Abrir expediente</button>
+        <button type="button" class="btn" data-goto-sheet="soap">PES / SOAP</button>
+        <button type="button" class="btn" data-goto-sheet="r24">Desglose SMAE</button>
+        <button type="button" class="btn" data-goto-sheet="entreno">Rutina</button>
+      </div>`;
+  }
+
+  const sparkFrom = (seed, end) => {
+    const pts = []; let v = Math.max(8, end * 0.55);
+    for (let i = 0; i < 9; i++) { v += ((Math.sin(seed * 7.3 + i * 1.9) + 1.1) * (Math.max(end, 10) * 0.08)); pts.push(v); }
+    pts[pts.length - 1] = Math.max(v, end); return pts;
+  };
+  const histW = [...(actPx.history || [])].sort((a, b) => a.fecha.localeCompare(b.fecha)).map((h) => parseNum(h.pctGrasa) || parseNum(h.peso)).filter((v) => v > 0);
+  const soapPct = totalPx ? Math.round((soapReadyCount / totalPx) * 100) : 0;
+  const kpi = (label, val, spark, barPct, footPct, footSub, uid) => `
     <div class="stat-tile">
-      <div class="stat-text"><div class="stat-label">Pacientes</div><div class="stat-val">${totalPx}</div><div class="stat-sub">En este dispositivo</div></div>
-      <span class="stat-icon-tile tile-mint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
-    </div>
-    <div class="stat-tile">
-      <div class="stat-text"><div class="stat-label">Próximas citas</div><div class="stat-val">${upcoming}</div><div class="stat-sub">Agenda local</div></div>
-      <span class="stat-icon-tile tile-amber" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
-    </div>
-    <div class="stat-tile">
-      <div class="stat-text"><div class="stat-label">Recetario</div><div class="stat-val">${totalRec}</div><div class="stat-sub">${(appState.customRecipes || []).length} propias</div></div>
-      <span class="stat-icon-tile tile-coral" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
-    </div>
-    <div class="stat-tile">
-      <div class="stat-text"><div class="stat-label">Ejercicios</div><div class="stat-val">${totalEx}</div><div class="stat-sub">${WORKOUT_TEMPLATES.length + (appState.customWorkoutTemplates || []).length} plantillas</div></div>
-      <span class="stat-icon-tile tile-sky" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6.5 6.5 11 11"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg></span>
+      <div><div class="stat-label">${label}</div><div class="stat-val">${val}</div></div>
+      <div class="stat-spark-wrap" aria-hidden="true">${renderOnyxSparklineSvg(spark, uid)}</div>
+      <div class="stat-goal-bar"><div class="stat-goal-fill" style="width:${Math.max(0, Math.min(100, barPct))}%"></div></div>
+      <div class="stat-foot"><span class="stat-foot-pct">${footPct}</span><span class="stat-foot-sub">⚑ ${footSub}</span></div>
     </div>`;
+  document.getElementById('home-stats').innerHTML =
+    kpi('Pacientes activos', totalPx, sparkFrom(1, totalPx), 100, '100%', 'en este dispositivo', 'kp1') +
+    kpi('Adecuación SMAE', `${adeqDisplay}%`, histW.length >= 2 ? histW : sparkFrom(2, adeqDisplay), Math.min(100, adeqDisplay), `${adeqDisplay}%`, 'meta 95–105%', 'kp2') +
+    kpi('Consultas agendadas', upcoming, sparkFrom(3, upcoming), upcoming ? Math.min(100, upcoming * 25) : 12, `${(appState.appointments || []).length} total`, 'agenda local', 'kp3') +
+    kpi('Notas SOAP / PES', soapReadyCount, sparkFrom(4, soapReadyCount), soapPct, `${soapPct}%`, `de ${totalPx} exp.`, 'kp4');
 
   // Filter select
   const fSel = document.getElementById('home-px-filter');
@@ -361,36 +507,42 @@ function renderHome() {
 
   const grid = document.getElementById('home-px-grid');
   if (!filtered.length) {
-    grid.innerHTML = `<p style="color:var(--muted);margin:6px 0">Sin pacientes que coincidan.</p>`;
+    grid.innerHTML = `
+      <div class="onyx-empty-state" style="grid-column:1/-1">
+        <div class="onyx-empty-orb" aria-hidden="true">✦</div>
+        <strong style="font-family:var(--font-display);font-size:17px">Sin pacientes que coincidan</strong>
+        <span style="color:var(--muted);font-size:13px">Ajusta la búsqueda o crea un expediente nuevo.</span>
+        <button type="button" class="btn btn-accent" data-empty-new-px>+ Crear expediente</button>
+      </div>`;
   } else {
     grid.innerHTML = filtered.map((p) => {
       const c = computeAll(p);
       const isAct = p.idKey === appState.activeId;
       const wM = c.workoutMetrics;
-      const tileCls = goalTileClass(p.id.objetivoTag);
+      const pxProg = computePatientProgressPct(p, c);
       return `
         <div class="px-card ${isAct ? 'is-active' : ''}">
-          <div class="doc-card-head">
-            <span class="doc-icon-tile ${tileCls}" aria-hidden="true" style="font-size:13px;font-weight:800">${esc(patientInitials(p.id.nombre))}</span>
-            <div class="doc-card-meta-right">
-              <span>${esc(p.id.folio || 'HCN')}</span>
-              <span class="badge ${isAct ? 'badge-ok' : 'badge-neutral'}">${esc(p.id.objetivoTag || 'General')}</span>
+          <div class="onyx-px-row-top">
+            <span class="onyx-check-badge ${isAct || pxProg >= 65 ? 'checked' : ''}" aria-hidden="true">✓</span>
+            <div style="min-width:0;flex:1">
+              <div class="px-card-name">${esc((p.id.nombre && p.id.nombre.trim()) || 'Paciente sin nombre')}</div>
+              <div class="px-card-meta">${esc(p.id.objetivoTag || 'General')} (${c.vetPrescrito ? fmtInt(c.vetPrescrito) + ' kcal' : 'GET pendiente'}) · ${esc(p.id.folio || 'HCN')}</div>
             </div>
+            ${isAct ? '<span class="badge badge-ok">Activo</span>' : ''}
           </div>
-          <div style="min-width:0">
-            <div class="px-card-name">${esc((p.id.nombre && p.id.nombre.trim()) || 'Paciente sin nombre')}</div>
-            <div class="px-card-meta">${p.id.edad ? p.id.edad + ' años' : 'Edad pendiente'} · ${esc(p.id.fecha || '')}</div>
-          </div>
+          <div class="onyx-progress-label" style="font-size:11.5px"><span>${p.id.edad ? p.id.edad + ' años' : 'Edad pendiente'} · ${esc(p.id.fecha || '')}</span><strong>${pxProg}%</strong></div>
+          <div class="onyx-progress-track" style="height:5px"><div class="onyx-progress-fill" style="width:${pxProg}%"></div></div>
           <div class="px-card-metrics">
             <span class="metric-chip">IMC <strong>${c.imc ? fmt(c.imc, 1) : '—'}</strong></span>
-            <span class="metric-chip"><strong>${c.vetPrescrito ? fmtInt(c.vetPrescrito) : '—'}</strong> kcal</span>
+            <span class="metric-chip">Grasa <strong>${c.fatPct > 0 ? fmt(c.fatPct, 1) + '%' : '—'}</strong></span>
             <span class="metric-chip">Entreno <strong>${wM.count}d</strong></span>
           </div>
           <div class="px-card-actions">
             <button type="button" class="btn btn-sm btn-accent" data-open-px="${esc(p.idKey)}" data-goto="hcn">Expediente</button>
+            <button type="button" class="btn btn-sm" data-open-px="${esc(p.idKey)}" data-goto="soap">SOAP</button>
             <button type="button" class="btn btn-sm" data-open-px="${esc(p.idKey)}" data-goto="menu">Menú</button>
             <button type="button" class="btn btn-sm" data-open-px="${esc(p.idKey)}" data-goto="entreno">Entreno</button>
-            <button type="button" class="btn btn-sm btn-danger" style="margin-left:auto" data-dir-del="${esc(p.idKey)}" aria-label="Eliminar">×</button>
+            <button type="button" class="btn btn-sm btn-danger" style="margin-left:auto" data-dir-del="${esc(p.idKey)}" aria-label="Eliminar ${esc(p.id.nombre || 'expediente')}">×</button>
           </div>
         </div>`;
     }).join('');
@@ -434,7 +586,7 @@ function renderHome() {
 /* ── TAB 2: EXPEDIENTE STATIC & CHARTS ── */
 function renderHistoryTableAndCharts(px, c) {
   const metric = document.getElementById('evo-metric-select').value || 'peso';
-  const colorMap = { peso: '#276E48', pctGrasa: '#C87D20', cintura: '#2B6CB0', mlg: '#6B5CA5' };
+  const colorMap = { peso: '#9D79FF', pctGrasa: '#FFC047', cintura: '#61DF84', mlg: '#F356DA' };
   const unitMap = { peso: ' kg', pctGrasa: '%', cintura: ' cm', mlg: ' kg' };
 
   document.getElementById('somato-svg-wrap').innerHTML = renderSomatocartaSvg(c.somato);
@@ -599,6 +751,7 @@ function renderWorkoutSessions(px, c) {
 
   const wrap = document.getElementById('sessions-container');
   const sesiones = (px.workout && px.workout.sesiones) || [];
+  renderWorkoutStepper(px);
   if (!sesiones.length) {
     wrap.innerHTML = `<div class="app-card"><div class="card-body" style="text-align:center;color:var(--muted)">Aún no hay sesiones de ejercicio. Elige una plantilla arriba o pulsa “+ Agregar día de entreno”.</div></div>`;
     return;
@@ -907,6 +1060,8 @@ function updateComputedOutputs(px) {
   document.getElementById('hcn-subtitle').textContent = `${px.id.folio || 'Sin folio'} · ${px.id.fecha || todayISO()}`;
   document.getElementById('hcn-quick-summary').innerHTML = `<span class="kpi-pill">IMC <strong>${c.imc ? fmt(c.imc, 1) : '—'}</strong></span><span class="kpi-pill">ICC <strong>${c.icc ? fmt(c.icc, 2) : '—'}</strong></span><span class="kpi-pill">GET <strong>${c.vetPrescrito ? fmtInt(c.vetPrescrito) + ' kcal' : '—'}</strong></span>`;
   document.getElementById('r24-header-kpi').innerHTML = `<span class="kpi-pill">R24 <strong>${fmtInt(c.r24KcalSmae)} kcal</strong></span><span class="kpi-pill">Meta <strong>${c.vetPrescrito ? fmtInt(c.vetPrescrito) + ' kcal' : '—'}</strong></span>`;
+
+  renderOnyxProfileAndOverview(px, c);
 
   // ABCD gathered-data summary strip in SOAP tab
   const soapAbcd = document.getElementById('soap-abcd-summary');
@@ -1829,6 +1984,7 @@ function bindEvents() {
         else ex.videoUrl = ytSearchUrl(t.value);
       }
     } else return;
+    if (t.dataset.exF !== undefined || t.dataset.sesF !== undefined) renderWorkoutStepper(px);
     updateComputedOutputs(px);
     scheduleSave();
   });
@@ -1874,6 +2030,25 @@ function bindEvents() {
     }
     const delPx = e.target.closest('[data-dir-del]');
     if (delPx) { deletePatient(delPx.dataset.dirDel); return; }
+    if (e.target.closest('[data-empty-new-px]')) { addNewPatient(); return; }
+    const stepSes = e.target.closest('[data-wk-step-ses]');
+    if (stepSes) { activeWorkoutSessionIdx = Number(stepSes.dataset.wkStepSes); activeWorkoutExIdx = 0; renderWorkoutStepper(px); return; }
+    const stepMove = e.target.closest('[data-wk-step-move]');
+    if (stepMove) {
+      const sesiones = (px.workout && px.workout.sesiones) || [];
+      const ses = sesiones[activeWorkoutSessionIdx];
+      const total = ses ? (ses.ejercicios || []).length : 0;
+      const dir = Number(stepMove.dataset.wkStepMove);
+      if (dir > 0 && activeWorkoutExIdx >= total - 1) {
+        activeWorkoutSessionIdx = (activeWorkoutSessionIdx + 1) % Math.max(1, sesiones.length);
+        activeWorkoutExIdx = 0;
+        showToast('¡Día completado! Siguiente sesión');
+      } else {
+        activeWorkoutExIdx = Math.max(0, activeWorkoutExIdx + dir);
+      }
+      renderWorkoutStepper(px);
+      return;
+    }
     const agTog = e.target.closest('[data-ag-toggle]');
     if (agTog) {
       const a = appState.appointments.find((x) => x.id === agTog.dataset.agToggle);
